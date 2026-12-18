@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>拾音譜 NoteGather｜瑪奇 Online 與 Mobile 樂譜手札</title>
+  <link rel="stylesheet" href="./style.css?v=2.2">
+  <script defer src="./vendor/opensheetmusicdisplay.min.js"></script>
+  <script defer src="./config.js"></script>
+  <script defer src="./demo.js?v=2.2"></script>
+  <script defer src="./app.js?v=2.2"></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="./" aria-label="拾音譜 首頁">
+      <span class="brand-mark" aria-hidden="true"><svg aria-hidden="true" class="lute" viewBox="0 0 180 128" fill="none" stroke="#513733" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+<path fill="#fffdf3" stroke="white" stroke-width="11" d="M32 102Q12 68 63 46L80 41 118 10 141 24 125 42 112 42 94 60Q95 105 68 113Z"/>
+<path d="M41 62Q58 46 87 48L93 61Q96 95 76 111C57 125 28 115 25 92Z" fill="#b76041"/>
+<path d="M83 43C52 43 22 55 22 81C22 108 54 118 73 103C89 90 89 58 83 43Z" fill="#ffc863"/>
+<path d="M33 81Q34 62 56 57M49 105Q64 107 75 91" stroke="#fff1b0" stroke-width="5"/>
+<path d="M69 60L117 14 129 26 81 72Z" fill="#98614d"/>
+<path d="M85 48l9 9m-2-16 9 9m-2-16 9 9m-2-16 9 9" stroke="#f5bc77" stroke-width="2"/>
+<circle cx="62" cy="76" r="13" fill="#f19b45"/><circle cx="62" cy="76" r="8" fill="#764538"/>
+<path d="M44 82l11 12" stroke-width="6"/><path d="M47 86l72-68M51 90l72-68" stroke="#fff5c9" stroke-width="1.6"/>
+<path d="M110 19L124 7l15 14-12 15Z" fill="#dc8e47"/>
+<path d="M112 14l-4-5m13-1-3-5m19 23 5 4m-13 2 5 5" stroke-width="4"/>
+<path d="M96 53q-9-18-16-11t12 15q-20 10-13 16t17-14q9 19 18 11t-14-14q17-6 12-12t-16 9Z" fill="#69bdac" stroke-width="2.5"/><circle cx="96" cy="56" r="5" fill="#fff2a8"/>
+<path d="M24 18l4 10 10 4-10 4-4 11-4-11-10-4 10-4ZM128 75l4 9 8 3-8 4-4 9-3-9-9-4 9-3Z" fill="#ffcd50" stroke-width="2.4"/>
+<g fill="#513733" stroke-width="2"><ellipse cx="61" cy="27" rx="5" ry="3.8" transform="rotate(-20 61 27)"/><path d="M66 26V10l8 5-8 2M149 63V48l12-4v15l-2-11-8 3Z"/><ellipse cx="145" cy="63" rx="4" ry="3"/><ellipse cx="157" cy="59" rx="4" ry="3"/></g>
+<path d="M80 111q22-16 27-9c3 5-7 9-6 3s20-5 26 3" stroke-width="2" stroke-dasharray="3 5"/>
+</svg>
+</span>
+      <span>拾音譜<span class="brand-light">NoteGather</span><small>瑪奇 Online / Mobile · 玩家音樂手札</small></span>
+    </a>
+    <button type="button" class="help" id="help">使用說明</button><span class="local-badge" id="connection" role="status">檢查轉譜服務中</span>
+  </header>
+
+  <dialog id="manual"><form method="dialog"><button class="close" aria-label="關閉">×</button></form><p>請複製下方的聲部</p><textarea readonly id="copyText"></textarea></dialog><main class="workspace">
+    <dialog id="guide">
+      <form method="dialog"><button aria-label="關閉" class="close">×</button></form>
+      <h2>如何轉成樂譜</h2>
+      <ol><li><b>選擇音樂</b><p>只上傳你有權使用的音樂。按下開始轉譜前，可以先在裝置上試聽原音。站主電腦離線時仍可播放範例。</p></li>
+      <li><b>選擇編曲</b><p>想對照原曲，請保留原調並將速度留白。旋律優先會簡化和聲。短版會自動分段，手動略過前奏時擷取 60 秒。</p></li>
+      <li><b>試聽與下載</b><p>綠色游標會跟著琴聲移動。修改譜名後按 Enter 即可更新。電腦版請選瑪奇 Online，依序複製旋律、和音 1、和音 2，每卷使用一張樂譜。Mobile 可選 3 或 6 聲部。簡譜試聽只播主旋律，遊戲版可能略過部分音符，請在遊戲內確認。</p></li></ol>
+      <p>轉譜結果的連結可供持有者下載，請勿公開分享。服務重啟後連結可能提早失效。</p>
+    </dialog>
+
+
+    <div class="studio-grid">
+      <aside class="input-panel panel"><div class="rings" aria-hidden="true"></div>
+        <div class="section-heading"><span class="step-number">01</span><div><h2>匯入音樂</h2></div></div>
+        <input id="audioFile" class="visually-hidden" type="file" accept="audio/*,.wav,.mp3,.flac,.m4a,.aac,.ogg,.opus,.aif,.aiff,.wma" aria-label="選擇音樂檔">
+        <div id="dropZone" class="drop-zone" role="button" tabindex="0" aria-controls="audioFile" aria-label="選擇或拖曳音樂檔">
+          <svg class="wave" aria-hidden="true" viewBox="0 0 260 52"><rect x="0" y="24.5" rx="1.2" width="2.3" height="3"/><rect x="4" y="23.106748830690222" rx="1.2" width="2.3" height="5.7865023386195595"/><rect x="8" y="22.85062903486198" rx="1.2" width="2.3" height="6.298741930276037"/><rect x="12" y="23.966853588901998" rx="1.2" width="2.3" height="4.066292822196008"/><rect x="16" y="24.205236294289286" rx="1.2" width="2.3" height="3.5895274114214306"/><rect x="20" y="24.068540157797685" rx="1.2" width="2.3" height="3.8629196844046283"/><rect x="24" y="23.211026674657777" rx="1.2" width="2.3" height="5.577946650684444"/><rect x="28" y="24.221985913136162" rx="1.2" width="2.3" height="3.556028173727678"/><rect x="32" y="20.650941978802884" rx="1.2" width="2.3" height="10.698116042394236"/><rect x="36" y="19.167873306621438" rx="1.2" width="2.3" height="13.664253386757128"/><rect x="40" y="22.537939032366975" rx="1.2" width="2.3" height="6.9241219352660535"/><rect x="44" y="21.258990542846142" rx="1.2" width="2.3" height="9.482018914307716"/><rect x="48" y="19.850647521767712" rx="1.2" width="2.3" height="12.298704956464578"/><rect x="52" y="22.81232076010898" rx="1.2" width="2.3" height="6.375358479782036"/><rect x="56" y="24.421185434086716" rx="1.2" width="2.3" height="3.157629131826571"/><rect x="60" y="20.997710447780765" rx="1.2" width="2.3" height="10.004579104438472"/><rect x="64" y="17.578700108745675" rx="1.2" width="2.3" height="16.84259978250865"/><rect x="68" y="21.948468377830125" rx="1.2" width="2.3" height="8.10306324433975"/><rect x="72" y="16.32383850196531" rx="1.2" width="2.3" height="19.352322996069383"/><rect x="76" y="10.459695424327158" rx="1.2" width="2.3" height="31.080609151345683"/><rect x="80" y="16.50310252118425" rx="1.2" width="2.3" height="18.9937949576315"/><rect x="84" y="21.779716456101426" rx="1.2" width="2.3" height="8.440567087797145"/><rect x="88" y="18.772463204835894" rx="1.2" width="2.3" height="14.455073590328213"/><rect x="92" y="23.969901728814392" rx="1.2" width="2.3" height="4.060196542371212"/><rect x="96" y="23.653063614913243" rx="1.2" width="2.3" height="4.693872770173513"/><rect x="100" y="16.46276197212803" rx="1.2" width="2.3" height="19.07447605574394"/><rect x="104" y="7.853507908512441" rx="1.2" width="2.3" height="36.29298418297512"/><rect x="108" y="13.819772669101708" rx="1.2" width="2.3" height="24.360454661796584"/><rect x="112" y="17.3464283196537" rx="1.2" width="2.3" height="17.3071433606926"/><rect x="116" y="5.956372450568221" rx="1.2" width="2.3" height="40.08725509886356"/><rect x="120" y="11.632155173305199" rx="1.2" width="2.3" height="28.735689653389603"/><rect x="124" y="23.87930205770791" rx="1.2" width="2.3" height="4.241395884584182"/><rect x="128" y="22.601292806278373" rx="1.2" width="2.3" height="6.797414387443254"/><rect x="132" y="19.699728179506494" rx="1.2" width="2.3" height="12.600543640987016"/><rect x="136" y="19.16314797315342" rx="1.2" width="2.3" height="13.673704053693154"/><rect x="140" y="17.392773624676828" rx="1.2" width="2.3" height="17.214452750646345"/><rect x="144" y="5.010813401759609" rx="1.2" width="2.3" height="41.97837319648078"/><rect x="148" y="8.4996610798088" rx="1.2" width="2.3" height="35.0006778403824"/><rect x="152" y="24.076972429738063" rx="1.2" width="2.3" height="3.8460551405238697"/><rect x="156" y="12.518405407589936" rx="1.2" width="2.3" height="26.963189184820127"/><rect x="160" y="15.296705351297433" rx="1.2" width="2.3" height="21.406589297405134"/><rect x="164" y="23.17169143974265" rx="1.2" width="2.3" height="5.6566171205147"/><rect x="168" y="23.294018129282676" rx="1.2" width="2.3" height="5.4119637414346435"/><rect x="172" y="17.08339528614183" rx="1.2" width="2.3" height="17.83320942771634"/><rect x="176" y="16.49708265718094" rx="1.2" width="2.3" height="19.005834685638117"/><rect x="180" y="23.07184401694378" rx="1.2" width="2.3" height="5.856311966112442"/><rect x="184" y="13.189946174919752" rx="1.2" width="2.3" height="25.620107650160495"/><rect x="188" y="13.355285187809013" rx="1.2" width="2.3" height="25.289429624381974"/><rect x="192" y="21.719298441709164" rx="1.2" width="2.3" height="8.56140311658167"/><rect x="196" y="21.027282717814632" rx="1.2" width="2.3" height="9.945434564370734"/><rect x="200" y="21.866081397667962" rx="1.2" width="2.3" height="8.267837204664072"/><rect x="204" y="24.150632098008124" rx="1.2" width="2.3" height="3.69873580398375"/><rect x="208" y="23.899665057624194" rx="1.2" width="2.3" height="4.20066988475161"/><rect x="212" y="20.213630084543965" rx="1.2" width="2.3" height="11.572739830912067"/><rect x="216" y="19.434494540361424" rx="1.2" width="2.3" height="13.131010919277152"/><rect x="220" y="23.301848205683722" rx="1.2" width="2.3" height="5.396303588632554"/><rect x="224" y="21.34303775070574" rx="1.2" width="2.3" height="9.31392449858852"/><rect x="228" y="20.680631145788716" rx="1.2" width="2.3" height="10.638737708422564"/><rect x="232" y="23.029942798297984" rx="1.2" width="2.3" height="5.940114403404031"/><rect x="236" y="24.165978197089334" rx="1.2" width="2.3" height="3.6680436058213295"/><rect x="240" y="24.444257194951426" rx="1.2" width="2.3" height="3.1114856100971493"/><rect x="244" y="23.810511552063105" rx="1.2" width="2.3" height="4.378976895873792"/><rect x="248" y="24.32788390275758" rx="1.2" width="2.3" height="3.34423219448484"/><rect x="252" y="23.391005460840763" rx="1.2" width="2.3" height="5.217989078318473"/><rect x="256" y="22.960953383591253" rx="1.2" width="2.3" height="6.078093232817492"/></svg>
+          <strong id="dropTitle">點選檔案或拖曳到這裡</strong>
+          <span id="dropDetail">選擇音樂檔</span>
+          <small>MP3 / WAV / M4A 等 · 40 MiB 內 · 最長 10 分鐘</small>
+        </div>
+
+        <div id="selectedFile" class="selected-file" hidden>
+          <span class="file-icon" aria-hidden="true">♪</span><div><strong id="fileName"></strong><small id="fileSize"></small></div>
+          <button id="changeFile" class="text-button" type="button">重選</button>
+        </div>
+        <div id="originalPlayer" class="original-player" hidden><label for="originalAudio">原音預聽</label><audio id="originalAudio" controls preload="metadata"></audio></div>
+
+        <form id="convertForm">
+          <fieldset id="settings">
+            <legend class="visually-hidden">轉譜設定</legend>
+            <input type="hidden" id="engine" value="a2m">
+            <p class="engine-note" id="engineHint">轉譜時音檔會傳至站主電腦，處理後刪除。<br>樂譜保留約 30 分鐘，請及時下載。</p><h2 class="settings-title"><span class="step-number">02</span>編曲設定</h2>
+            <div class="field local-engine-setting"><label id="profileLabel" for="profile">譜面密度</label><select id="profile" name="profile"><option value="melody">旋律優先</option><option value="full" selected>完整和聲</option></select></div>
+            <div class="field local-engine-setting"><label for="style">編曲方式</label><select id="style" name="style"><option value="solo">鋼琴獨奏</option><option value="accomp" selected>旋律＋伴奏</option></select></div>
+
+
+            <div class="field local-engine-setting"><label id="difficultyLabel" for="level">演奏難度</label><select id="level" name="level"><option value="1">入門</option><option value="3">初級</option><option value="5" selected>中級</option><option value="7">進階</option></select></div>
+            <div class="field local-engine-setting"><label for="skipIntro">略過前奏（秒）</label><input id="skipIntro" name="skipIntro" type="number" min="0" max="300" step="1" value="0"></div>
+
+            <div class="field-pair local-engine-setting"><div class="field"><label for="length">轉譜長度</label><select id="length" name="length"><option value="short" selected>自動短版</option><option value="full">完整全曲</option></select></div><div class="field"><label for="transposition">移調</label><select id="transposition" name="transposition"><option value="auto">自動（少升降記號）</option><option value="easiest">容易演奏</option><option value="original" selected>保留原調</option></select></div></div>
+            <div class="field a2m-engine-setting"><label for="bpm">速度 BPM</label><input id="bpm" name="bpm" type="number" min="40" max="220" step="0.1" placeholder="自動偵測"></div>
+            <div class="field"><label for="mabiTarget">輸出目標</label><select id="mabiTarget"><option value="general">一般樂譜</option><option value="mabinogi_pc" selected>瑪奇 Online（電腦版）</option><option value="mabinogi_mobile">瑪奇 Mobile</option></select></div>
+
+          </fieldset>
+          <p class="setting-hint" id="engineSettingHint">短版優先保留第一段，手動略過前奏時擷取 60 秒。</p>
+          <button id="convertButton" class="primary-button" type="submit" disabled><span id="convertLabel">開始轉譜</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </form>
+        <p id="inputError" class="message error-message" role="alert" hidden></p>
+      </aside>
+
+      <section class="result-panel panel" aria-label="樂譜與試聽結果">
+        <div class="result-topline"><div class="section-heading"><span class="step-number">03</span><div><h2>演奏手札</h2><p id="resultSubtitle">轉譜完成後，在這裡檢查與播放</p></div></div><span id="statusBadge" class="status-badge">尚未轉換</span></div>
+
+        <div id="progressPanel" class="progress-panel" hidden>
+          <div class="progress-text"><span><span id="progressSpinner" class="spinner" aria-hidden="true"></span><strong id="stageText">準備轉譜</strong></span><span id="progressValue">0%</span></div>
+          <div id="progressBar" class="progress-track" role="progressbar" aria-label="轉譜進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progressFill"></span></div>
+          <p id="progressHint">正在處理音樂，請保持這個頁面開啟。</p>
+        </div>
+        <div id="resultError" class="message error-message result-error" role="alert" hidden></div>
+
+        <div id="resultToolbar" class="result-toolbar" hidden>
+          <div class="track-info"><span class="ready-dot"></span><div><strong id="resultTitle">樂譜</strong><span id="resultMeta"></span></div></div>
+          <div class="download-actions"><button type="button" class="secondary-button" id="downloadPdf" disabled>下載 PDF</button><a id="downloadXml" class="secondary-button" download>MusicXML</a><a id="downloadMidi" class="secondary-button download-midi" download><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m-3-3 3 3 3-3M3 11v3h10v-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>MIDI</a><a id="downloadMml" class="secondary-button download-mml" download hidden>下載 MML</a></div>
+        </div>
+
+        <label class="score-name"><span>譜式</span><select id="notation"><option value="number">數字簡譜 · 主旋律</option><option value="staff">五線譜 · 完整編曲</option></select></label>
+        <label class="score-name"><span>譜名</span><input aria-label="譜名" id="scoreTitle" type="text" maxlength="140" disabled autocomplete="off" placeholder="使用原始檔名"></label>
+                    <div id="mabiSettings" class="mabi-settings" hidden><div id="pcOptions" hidden><div class="game-caption"><span class="star">✦</span>瑪奇 Online · 電腦版<small>三聲部</small></div><div class="field"><label for="pcMode">作曲 Rank 1 · 字數</label><select id="pcMode"><option value="standard">一般 · 1200 / 800 / 500</option><option value="instrumental">排除歌唱 · 1600 / 1200 / 900</option></select></div><div class="field"><label for="pcVolume">樂譜卷次</label><select id="pcVolume"></select></div><button class="secondary-button" id="copyPC" type="button">複製整卷 MML</button></div><div class="game-caption"><span class="star">✦</span>瑪奇 Mobile 樂譜<small>每聲部上限 2,400 字</small></div>
+              <div class="field"><label for="mabiTracks">聲部數</label><select id="mabiTracks"><option value="3">3 聲部</option><option value="6">6 聲部</option></select></div>
+              <div class="field"><label for="mabiInstrument">樂器音域</label><select id="mabiInstrument"><option value="lute">魯特琴 · E1–E7</option><option value="mandolin">曼陀林 · E1–E7</option><option value="custom">自訂音域</option></select></div>
+              <div id="mabiRangeFields" class="field-pair mabi-range" hidden><div class="field"><label for="mabiLow">最低音</label><select id="mabiLow"></select></div><div class="field"><label for="mabiHigh">最高音</label><select id="mabiHigh"></select></div></div>
+              <div class="field"><label for="mabiRangePolicy">超出音域時</label><select id="mabiRangePolicy"><option value="octave">移動八度保留音符</option><option value="drop">略過超出音域音符</option></select></div>
+              <div id="gameParts" hidden><div id="partButtons"></div><p id="partMessage" role="status"></p></div>
+            </div>
+        <div id="playbackPanel" class="playback-panel" hidden>
+          <div class="playback-main"><button id="playButton" class="play-button" type="button" aria-label="播放轉譜鋼琴"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 10 6L7 16z" fill="currentColor"/></svg><span id="playLabel">鋼琴試聽</span></button><button id="stopButton" class="stop-button" type="button" aria-label="停止鋼琴試聽" disabled><span aria-hidden="true"></span></button><span id="playbackTime" class="playback-time">0:00 / 0:00</span><span id="measureNow"></span><div class="playback-options"><label class="visually-hidden" for="handSelect">試聽聲部</label><select id="handSelect" aria-label="試聽聲部"><option value="both">雙手</option><option value="right">右手</option><option value="left">左手</option></select><label for="volume" class="volume-label">音量<input id="volume" type="range" min="0" max="100" value="70" aria-label="鋼琴試聽音量"></label></div></div>
+          <div class="playback-timeline" aria-hidden="true"><span id="playbackFill"></span></div>
+          <p id="playbackStatus" class="playback-status" aria-live="polite">使用鋼琴取樣播放轉譜結果</p>
+        </div>
+
+        <div class="score-surface">
+          <div id="emptyState" class="empty-state"><div class="empty-staff" aria-hidden="true"><svg viewBox="0 0 160 100"><g stroke="#c9d6d0" stroke-width="1"><path d="M13 30h134M13 40h134M13 50h134M13 60h134M13 70h134"/></g><g fill="#8aa599"><ellipse cx="65" cy="60" rx="8" ry="5" transform="rotate(-18 65 60)"/><path d="M71 59V24h2v35z"/><ellipse cx="103" cy="45" rx="8" ry="5" transform="rotate(-18 103 45)"/><path d="M109 44V15h2v29z"/></g></svg></div><h3>你的下一份樂譜，從這裡開始</h3><p>選擇音樂檔並開始轉譜<br>完成後即可預覽、試聽與匯出</p><span class="empty-caption">音樂 → 樂譜 → MIDI</span></div>
+          <div id="scoreLoading" class="score-loading" hidden><span class="spinner"></span><p id="scoreLoadingText">正在排版樂譜…</p></div>
+          <p id="scoreNotice" class="score-notice" role="status" hidden></p>
+          <div id="score" class="score" hidden></div>
+        </div>
+      </section>
+    </div>
+    <footer class="workspace-footer"><strong>拾音譜 NoteGather · 玩家: Sorina自製，非官方工具</strong><p>Piano · Alexander Holm / CC BY 3.0　 · 　Sheet music · OpenSheetMusicDisplay</p></footer>
+  </main>
+</body>
+</html>
+

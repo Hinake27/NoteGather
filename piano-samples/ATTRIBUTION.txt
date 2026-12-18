@@ -1,0 +1,6 @@
+Salamander Grand Piano V3
+Original author: Alexander Holm
+License: Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+License URL: https://creativecommons.org/licenses/by/3.0/
+Source: https://archive.org/details/SalamanderGrandPianoV3
+Modifications: MP3 conversion supplied by the source distribution. These 30 MP3 files are copied byte-for-byte; no additional audio edits or transcoding by this application.

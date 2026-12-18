@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "title": "Salamander Grand Piano V3",
+  "author": "Alexander Holm",
+  "license": "CC-BY-3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+  "sourceUrl": "https://archive.org/details/SalamanderGrandPianoV3",
+  "provenance": {
+    "package": "@audio-samples/piano-mp3-velocity10@1.0.5",
+    "distributionUrl": "https://unpkg.com/@audio-samples/piano-mp3-velocity10@1.0.5/audio/",
+    "readmePath": "licenses/provenance/salamander-package-1.0.5.README.md",
+    "readmeSha256": "9147654e55583b647c729a1c856410211270608b0c6d9a8fd2de05e64afda141",
+    "modifications": "MP3 conversion supplied by the source distribution. These 30 MP3 files are copied byte-for-byte; no additional audio edits or transcoding by this application."
+  },
+  "files": [
+    {
+      "name": "A0v10.mp3",
+      "bytes": 323525,
+      "sha256": "33893e8f004614f8950eb1e40bd2be58e406e7ca038aa61e0d0de8fb9c19c770"
+    },
+    {
+      "name": "A1v10.mp3",
+      "bytes": 315415,
+      "sha256": "49218bc8f9fdce607b10510115a7a5535bc3a1676f18ddf6fd302dbea2d2849c"
+    },
+    {
+      "name": "A2v10.mp3",
+      "bytes": 240832,
+      "sha256": "45a57f5a8c44ad3cb6f0676ed44c103f853f9f11f14a94339b2bd1545edaf7fc"
+    },
+    {
+      "name": "A3v10.mp3",
+      "bytes": 223080,
+      "sha256": "525d4fc49b4d0b7e3a0a676c201a7e40340f86437c341e7710dcfe53f0f3b3fd"
+    },
+    {
+      "name": "A4v10.mp3",
+      "bytes": 178497,
+      "sha256": "2ba71edc52020f7a87cd1434acbe6204af6a5d21d24cadf75e4ae402ef5a2e43"
+    },
+    {
+      "name": "A5v10.mp3",
+      "bytes": 134557,
+      "sha256": "886456b0e9c70a2801d52124846179893edd6a8a8c7ddc720019dcc824f37515"
+    },
+    {
+      "name": "A6v10.mp3",
+      "bytes": 77649,
+      "sha256": "068da9450280abb4a12738f6e2e229c0dc1134ed64ba752379d17e6362b0d86f"
+    },
+    {
+      "name": "A7v10.mp3",
+      "bytes": 42627,
+      "sha256": "cebd01c78fc6f5e4621b0372e0ff95c5bbed27a04ba78f3d2e3954e927111d02"
+    },
+    {
+      "name": "C1v10.mp3",
+      "bytes": 291745,
+      "sha256": "c258f27bb544888ce3e019dcdb3e42d06ae6f443a9bcb2fec7a1a2db416c37f6"
+    },
+    {
+      "name": "C2v10.mp3",
+      "bytes": 314793,
+      "sha256": "67da2d8ad4c80306b0352fbf8cad3603c2579d2e7fb78cba86a0473b5ee10ac9"
+    },
+    {
+      "name": "C3v10.mp3",
+      "bytes": 209704,
+      "sha256": "492de98c92ff3548abdc736668b0bbd2ee95834fc4b0826255d63fa55911be2b"
+    },
+    {
+      "name": "C4v10.mp3",
+      "bytes": 208316,
+      "sha256": "2a985eb2ad62114b7b4f8669c1f42ab783c5e8dd20c4ccb88117809a950ea5fc"
+    },
+    {
+      "name": "C5v10.mp3",
+      "bytes": 175299,
+      "sha256": "ef47d0d2ec4663c4025e21fb8b8c46d081e638b0dcbe7cee4cbe20bb4c72fa6b"
+    },
+    {
+      "name": "C6v10.mp3",
+      "bytes": 93546,
+      "sha256": "addc057c3420bec01ae6ba99ad6ede2c70c9382d519c065ba2faeebda9745b89"
+    },
+    {
+      "name": "C7v10.mp3",
+      "bytes": 54249,
+      "sha256": "69806c6b8e6f81b11bdcbc378188aed9171e62210ce9541d42f6187d03601bc7"
+    },
+    {
+      "name": "C8v10.mp3",
+      "bytes": 53887,
+      "sha256": "f193c9f0ec82efc6c31e128dc4f4550c5938249a75c35810a18b61ed33eef810"
+    },
+    {
+      "name": "D#1v10.mp3",
+      "bytes": 344860,
+      "sha256": "7f20e752abd3a4dee64ce0b82154629f57c617c89a7bf45eaf197cb755ec9a2c"
+    },
+    {
+      "name": "D#2v10.mp3",
+      "bytes": 321324,
+      "sha256": "381f0f7dc26afeb8bffb8fa507055877d61c7635456be7d3aa6d4667582fcf22"
+    },
+    {
+      "name": "D#3v10.mp3",
+      "bytes": 227384,
+      "sha256": "c9767569e1014aaca315e982656cf0cdceab7f562a1a835fe61e940b27efe3cf"
+    },
+    {
+      "name": "D#4v10.mp3",
+      "bytes": 181706,
+      "sha256": "c55b5e273b3a49ec5d8bf061288b71d9070e8717d72f76bf92532c4d828154a5"
+    },
+    {
+      "name": "D#5v10.mp3",
+      "bytes": 144409,
+      "sha256": "890b0555169b2d5d797f8a728f10123c92a9e3eb1c6d81af8e8c0cba9fc271f7"
+    },
+    {
+      "name": "D#6v10.mp3",
+      "bytes": 100626,
+      "sha256": "531bec3f5b1ccdf01bd01f15f187b274e42b7d54f6de23e454694ac5cf893172"
+    },
+    {
+      "name": "D#7v10.mp3",
+      "bytes": 58399,
+      "sha256": "e8515af573566b17987c1fa8f985034f5e2e4b6906484b140220b6d90315bfe0"
+    },
+    {
+      "name": "F#1v10.mp3",
+      "bytes": 304865,
+      "sha256": "adbc074b5d525b2f775e0f60fa2ba02f32fe4a9115fb7fb64281bfda5f237edb"
+    },
+    {
+      "name": "F#2v10.mp3",
+      "bytes": 289099,
+      "sha256": "50c818f268bbd2a18ac3e5080e1ee987bf0d25928f21675481bdbaac6e500db0"
+    },
+    {
+      "name": "F#3v10.mp3",
+      "bytes": 225220,
+      "sha256": "713aabea33dcdb40e7cbbf121bc33eb45bffcd5d7a08e7a1556081889119f788"
+    },
+    {
+      "name": "F#4v10.mp3",
+      "bytes": 176780,
+      "sha256": "3fba4d0adcf381a13494674ea5fb4cc0e60704e46650517c4f85b28bb0895df4"
+    },
+    {
+      "name": "F#5v10.mp3",
+      "bytes": 128471,
+      "sha256": "12ad25f6f419db3ac387473f5cf838dbcd52cfe6b9b5af9bec989b0d4e0b0aff"
+    },
+    {
+      "name": "F#6v10.mp3",
+      "bytes": 85523,
+      "sha256": "4792d6b8d534def9114e3f18c59f7dc7f46d0e5d08ef82dbf546ad41dcd99695"
+    },
+    {
+      "name": "F#7v10.mp3",
+      "bytes": 83310,
+      "sha256": "7e1e394a794b33ac5ebb452e5ba52f0045ad68d4dadfc9868a3c96c167cee26e"
+    }
+  ]
+}

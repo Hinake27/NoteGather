@@ -1,0 +1,16 @@
+*
+!/.gitignore
+!/.nojekyll
+!/README.md
+!/index.html
+!/app.js
+!/style.css
+!/config.js
+!/vendor/
+!/vendor/OSMD-LICENSE.txt
+!/vendor/opensheetmusicdisplay.min.js
+!/piano-samples/
+!/piano-samples/ATTRIBUTION.txt
+!/piano-samples/manifest.json
+!/piano-samples/*v10.mp3
+!/demo.js
