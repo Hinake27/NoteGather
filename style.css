@@ -60,11 +60,7 @@ body{min-height:100vh}.app-header{color:var(--ink);background:none;padding:0 max
 @media(prefers-reduced-motion:reduce){.score .note-star,.score img[id^=cursorImg]{transition:none}}
 
 
-.mabi-settings.pc>:is(.field,.game-caption,.field-pair){display:none}
-#pcOptions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:10px;position:relative}
-#pcOptions .field{min-width:0}
 #notation{max-width:230px;height:34px;font-size:13px}
 .score>.number-sheet{min-width:0;position:relative;margin:auto}
 .number-sheet>svg{filter:none}
 .number-mark{position:absolute;width:28px;height:35px;border-radius:8px;background:#41c99b55;border-bottom:3px solid #239d77;pointer-events:none}
-@media(max-width:720px){#pcOptions{grid-template-columns:minmax(0,1fr)}}

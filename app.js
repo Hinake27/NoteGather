@@ -96,7 +96,7 @@
     stopPlayback();resetSheet();if(matchMedia('(max-width:900px)').matches)document.querySelector('.result-panel').scrollIntoView({block:'start'});ui.originalAudio.pause();clearTimeout(state.pollTimer);state.renderToken++;state.result=null;syncMabiControls();state.events=null;state.eventPromise=null;state.jobId=null;state.pollErrors=0;
     ui.resultToolbar.hidden=true;ui.playbackPanel.hidden=true;ui.score.hidden=true;ui.score.textContent='';ui.scoreNotice.hidden=true;ui.scoreLoading.hidden=true;ui.emptyState.hidden=false;
     ui.progressSpinner.hidden=false;showError(ui.inputError,'');showError(ui.resultError,'');setBusy(true);setBadge('轉換中','running');ui.resultSubtitle.textContent='音樂分析與樂譜生成中';updateProgress('檢查轉譜服務',0);
-    const form=new FormData();form.append('audio',state.file);for(const name of ['engine','profile','level','style','length','transposition','skipIntro','bpm'])form.append(name,$(name).value);
+    const form=new FormData();form.append('audio',state.file);for(const name of ['engine','source','profile','level','style','length','transposition','skipIntro','bpm'])form.append(name,$(name).value);
     try{if(!await probe())throw Error(endpoint?'轉譜服務目前離線，請稍後再試。':'網站管理員尚未設定服務網址。');const data=await upload(form);state.jobId=String(data.jobId);updateProgress('工作已建立，等待轉譜',0);pollJob();}catch(error){failJob(error.message||'無法開始轉譜。');}
   });
 
@@ -123,10 +123,14 @@
   async function completeJob(result){
     clearTimeout(state.pollTimer);setBusy(false);ui.progressSpinner.hidden=true;
     if(!result?.xmlUrl||!result?.midiUrl||!result?.eventsUrl){failJob('轉譜結果缺少樂譜或 MIDI 檔案。');return;}
-    if(!result.demo)try{result={...result,xmlUrl:localUrl(result.xmlUrl),midiUrl:localUrl(result.midiUrl),eventsUrl:localUrl(result.eventsUrl)};}catch(error){failJob(error.message);return;}
+    if(!result.demo)try{result={...result,practiceUrl:result.practiceUrl?localUrl(result.practiceUrl):null,xmlUrl:localUrl(result.xmlUrl),midiUrl:localUrl(result.midiUrl),eventsUrl:localUrl(result.eventsUrl)};}catch(error){failJob(error.message);return;}
     state.result=result;setBadge(result.demo?'範例樂譜':'已完成','complete');ui.progressPanel.hidden=true;ui.resultSubtitle.textContent=result.demo?'試聽《晨光小品》，或匯入自己的音樂。':'可修改譜名，再下載整份樂譜。';ui.resultTitle.textContent=result.title||state.file?.name||'轉譜樂譜';ui.resultTitle.title=ui.resultTitle.textContent;
     titleInput.value=ui.resultTitle.textContent;ui.downloadXml.href=result.xmlUrl;ui.downloadMidi.href=result.midiUrl;ui.resultToolbar.hidden=false;syncMabiControls();ui.playbackPanel.hidden=false;ui.playbackStatus.textContent='試聽完整鋼琴譜，遊戲聲部請在遊戲內確認。';ui.playButton.disabled=false;ui.playLabel.textContent='鋼琴試聽';ui.emptyState.hidden=true;
-    updateResultMeta(result.notes,result.duration,result.bpm);if(result.chorus)ui.resultMeta.textContent+=` · 已自動挑選第 ${result.chorus.startBar} 小節起的副歌／高潮`;if(result.autoIntro)ui.resultMeta.textContent+=` · 已自動略過前奏 ${result.autoIntro.bars} 小節`;renderScore(result.xmlUrl);
+    updateResultMeta(result.notes,result.duration,result.bpm);if(result.chorus)ui.resultMeta.textContent+=` · 已自動挑選第 ${result.chorus.startBar} 小節起的副歌／高潮`;if(result.autoIntro)ui.resultMeta.textContent+=` · 已自動略過前奏 ${result.autoIntro.bars} 小節`;
+    notation.querySelector('[value="practice"]').disabled=!result.practiceUrl;
+    if(result.practiceUrl && result.recognition==='piano')notation.value='practice';
+    else if(notation.value==='practice')notation.value='staff';
+    renderScore(result.xmlUrl);
     getEvents().then(events=>{if(state.result!==result)return;transport.duration=events.duration;updateResultMeta(events.notes.length,events.duration,events.bpm);updateTransportUi(0,events.duration);}).catch(()=>{if(state.result===result)ui.playbackStatus.textContent='試聽資料暫時無法讀取，可點播放重試；樂譜與 MIDI 仍可下載。';});
   }
 
@@ -135,39 +139,15 @@
 
   let mmlVersion=0,mmlLink='';
   const copyPanel=$('gameParts'), message=$('partMessage');
-  const mode=$('pcMode'),volume=$('pcVolume');
-  let pcCache=null;
-  function isPC(){return ui.mabiTarget.value==='mabinogi_pc';}
-  async function loadVolumes(result,key,version){
-    if(pcCache?.result===result && pcCache.key===key)return pcCache.book;
-    let book;
-    if(result.demo)book=window.pianoDemo.pc[key];
-    else{
-      const res=await fetch(result.eventsUrl.replace(/events\.json$/,'score.mml')+'?target=pc&mode='+key,{cache:'no-store'});
-      if(!res.ok||!res.headers.get('content-type')?.includes('application/json'))
-        throw Error('電腦版樂譜讀取失敗，請確認轉譜服務已更新並重新啟動。');
-      book=await res.json();
-    }
-    if(version!==mmlVersion)return;
-    pcCache={result,key,book};
-    volume.replaceChildren(...book.pages.map((p,i)=>new Option('第 '+(i+1)+' / '+book.pages.length+' 卷 · '+p.first+'–'+p.last+' 小節',i)));
-    volume.disabled=book.pages.length===1;
-    return book;
-  }
-  mode.onchange=volume.onchange=syncMabiControls;
-
-
   function nameMml(){
-    if(isPC()){ui.downloadMml.download=(titleInput.value.trim()||"拾音譜")+"_瑪奇Online_第"+(+volume.value+1)+"卷.txt";return;}
     ui.downloadMml.download=(titleInput.value.trim()||'拾音譜')+'_'+ui.mabiTracks.value+'聲部.txt';
   }
   async function syncMabiControls(){
     const version=++mmlVersion;
     if(mmlLink)URL.revokeObjectURL(mmlLink);
     mmlLink='';ui.downloadMml.hidden=true;ui.downloadMml.removeAttribute('href');
-    const pc=isPC();$('pcOptions').hidden=!pc;ui.mabiSettings.classList.toggle('pc',pc);$('copyPC').disabled=true;
-    ui.downloadMml.textContent=pc?'下載本卷 MML':'下載 MML';
-    const active=pc||ui.mabiTarget.value==='mabinogi_mobile';
+    ui.downloadMml.textContent='下載 MML';
+    const active=ui.mabiTarget.value==='mabinogi_mobile';
     ui.mabiSettings.hidden=!active;
     const custom=ui.mabiInstrument.value==='custom';
     ui.mabiRangeFields.hidden=!custom;ui.mabiRangePolicy.disabled=!!state.result?.demo;
@@ -175,21 +155,11 @@
     $('partButtons').replaceChildren();
     if(copyPanel.hidden)return;
     message.textContent='準備聲部中…';
-    const tracks=pc?3:ui.mabiTracks.value;
+    const tracks=ui.mabiTracks.value;
     const opts=new URLSearchParams({tracks,instrument:ui.mabiInstrument.value,low:ui.mabiLow.value,high:ui.mabiHigh.value,rangePolicy:ui.mabiRangePolicy.value});
     try{
-      let text='',book;
-      if(pc){
-        book=await loadVolumes(state.result,mode.value,version);
-        if(version!==mmlVersion)return;
-        text='MML@'+book.pages[+volume.value].tracks.join(',')+';';
-        const copy=$('copyPC');
-        copy.disabled=false;copy.textContent='複製整卷 MML';
-        copy.onclick=async()=>{
-          try{await navigator.clipboard.writeText(text);copy.textContent='已複製整卷';}
-          catch{$('copyText').value=text;$('manual').showModal();$('copyText').select();}
-        };
-      }else if(state.result.demo){
+      let text='';
+      if(state.result.demo){
         if(custom)throw Error('範例提供魯特琴與曼陀林。轉譜後可使用自訂音域。');
         text=window.pianoDemo.parts[tracks].replace('魯特琴',ui.mabiInstrument.value==='mandolin'?'曼陀林':'魯特琴');
       }else{
@@ -206,13 +176,8 @@
       const warn=text.match(/提醒：\r?\n([\s\S]*?)\r?\n\r?\n/);
       message.classList.toggle('warn',!!warn);
       message.textContent=warn?warn[1].replace(/^- /gm,''):'點選聲部即可複製，依序貼入遊戲的旋律與和音欄位。';
-      if(pc){
-        message.textContent='每卷各用一張樂譜。可整卷匯入或逐欄複製，空白欄位請清空。'+
-          (book.dropped?'全曲因三聲部限制略過 '+book.dropped+' 個音。':'')+
-          (book.shifted?'全曲移動八度 '+book.shifted+' 個音。':'');
-      }
       parts.forEach((body,i)=>{
-        const limit=book?.limits[i]??2400;
+        const limit=2400;
         const label=i?'和音 '+i:'旋律';
         const button=document.createElement('button');
         button.type='button';button.title='複製'+label;
@@ -238,11 +203,12 @@
 
 
   const pdfButton=$('downloadPdf'), titleInput=$('scoreTitle');
-  const layout={backend:'svg',autoResize:false,drawingParameters:'compact',
+  const layout={backend:'svg',autoResize:false,newSystemFromXML:true,drawMeasureNumbersOnlyAtSystemStart:true,
     drawTitle:true,drawPartNames:false,drawPartAbbreviations:false,followCursor:false};
+  let studyXml='';
   let xmlSource='',xmlLink='',timeline=null,resizeTimer;
   function resetSheet(){
-    numeric=null;
+    studyXml='';numeric=null;
     clearTimeout(resizeTimer);
     timeline=null;
     xmlSource='';
@@ -254,7 +220,7 @@
     state.osmd=null;
   }
   function namedXml(){
-    const doc=new DOMParser().parseFromString(xmlSource,'application/xml');
+    const doc=new DOMParser().parseFromString(notation.value==='practice'?groupEnding(studyXml):xmlSource,'application/xml');
     if(doc.querySelector('parsererror'))throw Error('無法讀取譜面標題');
     const root=doc.documentElement;
     const el=name=>doc.createElementNS(root.namespaceURI,name);
@@ -274,10 +240,57 @@
     if(xmlLink)URL.revokeObjectURL(xmlLink);
     xmlLink=URL.createObjectURL(new Blob([xml],{type:'application/vnd.recordare.musicxml+xml'}));
     ui.downloadXml.href=xmlLink;
-    ui.downloadXml.download=name+'.musicxml';
+    ui.downloadXml.download=name+(notation.value==='practice'?'_鋼琴演奏譜':'')+'.musicxml';
     nameMml();ui.downloadMidi.download=name+'.mid';
     ui.resultTitle.textContent=ui.resultTitle.title=name;
     return xml;
+  }
+
+  function engravePiano(sheet){
+    // Limit line length without squeezing dense bars into a fixed width.
+    const rules=sheet.EngravingRules;
+    rules.RenderXMeasuresPerLineAkaSystem=4;
+    rules.MeasureNumberLabelHeight=1.65;
+    rules.MeasureNumberLabelXOffset=-2.4;
+    rules.BetweenStaffDistance=Math.max(6,rules.BetweenStaffDistance||0);
+  }
+  function markHands(host){
+    const ns='http://www.w3.org/2000/svg';
+    for(const [i,page] of [...host.querySelectorAll('svg')].entries()){
+      page.querySelectorAll('.piano-guide').forEach(n=>n.remove());
+      function label(x,y,text,size){
+        const el=document.createElementNS(ns,'text');
+        for(const [k,v] of Object.entries({x,y,'class':'piano-guide','font-family':'Georgia, Times New Roman, serif','font-size':size,'text-anchor':'middle',fill:'#343434'}))el.setAttribute(k,v);
+        el.textContent=text;page.append(el);
+      }
+      const lines=page.querySelectorAll('g.staffline');
+      for(const [h,line] of [...lines].slice(0,2).entries()){
+        const path=line.querySelector('.vf-measure > path');
+        if(!path)continue;
+        const p=path.getPointAtLength(0);
+        if(p.x>=44)label((p.x-12)/2,p.y+25,h?'L.H.':'R.H.',13);
+        if(!i&&!h&&p.y>175)label(page.viewBox.baseVal.width/2,122,'P I A N O   S O L O',13);
+      }
+    }
+  }
+  function groupEnding(xml){
+    const bars=Array.from(xml.matchAll(/<measure\b[^>]*>[\s\S]*?<\/measure>/g));
+    if(bars.length<5)return xml;
+    let i=bars.length-1;
+    function onlyTiedNotes(bar){
+      const pitched=(bar.match(/<note\b[^>]*>[\s\S]*?<\/note>/g)||[]).filter(n=>n.includes('<pitch>'));
+      return pitched.length && pitched.every(n=>n.includes('<tie type="stop"'));
+    }
+    while(i>bars.length-4 && onlyTiedNotes(bars[i][0]))i--;
+    if(i>=bars.length-2 || bars[i][0].includes('<print'))return xml;
+    const pos=xml.indexOf('>',bars[i].index)+1;
+    let result=xml.slice(0,pos)+'<print new-system="yes"/>'+xml.slice(pos);
+    // Balance the previous phrase if the break leaves a one-bar line.
+    if(i%4===1 && i>=5 && !bars[i-3][0].includes('<print')){
+      const before=xml.indexOf('>',bars[i-3].index)+1;
+      result=result.slice(0,before)+'<print new-system="yes"/>'+result.slice(before);
+    }
+    return result;
   }
 
   function fitTitle(host){
@@ -344,7 +357,7 @@
 
   // OSMD timestamps count whole notes. Index visible entries once per layout.
   function indexCursor(){
-    resetStar();fitTitle(ui.score);
+    resetStar();fitTitle(ui.score);if(notation.value==='practice')markHands(ui.score);
     timeline=null;
     const c=state.osmd.cursor;
     if(!c)return;
@@ -381,11 +394,12 @@
       const end=Math.min(starts[i+1]??Infinity,Math.max(t+1,Math.round((n.start+n.duration)/unit)));
       return {...n,t,end,start:t*unit,duration:(end-t)*unit};
     });
+    const meter=xml.includes('<beats>3</beats>')?3:4,barSteps=meter*12;
     const bars=[];
     let idx=0;
-    for(let b=0;b<Math.ceil((notes.at(-1)?.end||1)/48);b++){
+    for(let b=0;b<Math.ceil((notes.at(-1)?.end||1)/barSteps);b++){
       const beats=[];
-      for(let t=b*48;t<(b+1)*48;t+=12){
+      for(let t=b*barSteps;t<(b+1)*barSteps;t+=12){
         const spans=[];
         for(let p=t;p<t+12;){
           while(notes[idx]?.end<=p)idx++;
@@ -410,7 +424,7 @@
       }
       bars.push({beats,b,width:beats.reduce((s,v)=>s+Math.max(44,v.cells.length*32),0)});
     }
-    return {bars,notes,unit,key:names.split(' ')[key],bpm:events.bpm};
+    return {meter,bars,notes,unit,key:names.split(' ')[key],bpm:events.bpm};
   }
 
   function drawNumbers(host,data,pdf=false){
@@ -440,7 +454,7 @@
         body+='<path d="M'+x+' '+y+'l'+w+' '+h+'" stroke="#604c39" stroke-width="1.5"/>';
       }
       label(width/2,33,'',25);
-      label(width/2,62,'1 = '+data.key+'　 4/4　 ♩ = '+Math.round(data.bpm)+'　 主旋律',15,'#397764');
+      label(width/2,62,'1 = '+data.key+'　 '+data.meter+'/4　 ♩ = '+Math.round(data.bpm)+'　 主旋律',15,'#397764');
       group.forEach((bars,r)=>{
         const y=133+r*102;
         let x=14;
@@ -543,7 +557,20 @@
         const response=await fetch(url);
         if(!response.ok)throw Error('樂譜檔案無法讀取。');
         const raw=await response.text();if(token!==state.renderToken)return;
-        xmlSource=raw;titleInput.disabled=false;
+        xmlSource=raw;studyXml="";titleInput.disabled=false;
+      }
+      if(notation.value==='practice'&&!studyXml){
+        try{
+          const res=await fetch(state.result.practiceUrl);
+          if(!res.ok)throw Error();
+          const data=await res.text();
+          if(token!==state.renderToken)return;
+          studyXml=data;
+        }catch{
+          if(token!==state.renderToken)return;
+          notation.value='staff';
+          showError(ui.scoreNotice,'演奏譜暫時無法載入，改為顯示完整五線譜。');
+        }
       }
       const xml=namedXml();
       state.osmd?.clear();state.osmd=null;ui.score.replaceChildren();numeric=null;
@@ -562,7 +589,7 @@
       if(!Constructor)throw Error('無法載入預覽元件，仍可下載 MusicXML。');
       const sheet=new Constructor(ui.score,{...layout,cursorsOptions:[{type:0,color:'#00a675',alpha:.36,follow:false}]});
       await sheet.load(xml);if(token!==state.renderToken)return;
-      state.osmd=sheet;sheet.render();indexCursor();
+      if(notation.value==='practice')engravePiano(sheet);state.osmd=sheet;sheet.render();indexCursor();
       pdfButton.disabled=false;
     }catch(error){
       if(token!==state.renderToken)return;
@@ -600,11 +627,11 @@
     put('%PDF-1.4\n');
     object(1,'/Type /Catalog /Pages 2 0 R');
     object(2,'/Type /Pages /Count '+images.length+' /Kids ['+images.map((_,i)=>(3+i*3)+' 0 R').join(' ')+']');
-    images.forEach(({data,width,height},i)=>{
+    images.forEach(({data,width,height,gray},i)=>{
       const id=3+3*i;
       object(id,'/Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Sheet '+(id+2)+' 0 R >> >> /Contents '+(id+1)+' 0 R');
       object(id+1,'',encoder.encode('q 595 0 0 842 0 0 cm /Sheet Do Q'));
-      object(id+2,'/Type /XObject /Subtype /Image /Width '+width+' /Height '+height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode',data);
+      object(id+2,'/Type /XObject /Subtype /Image /Width '+width+' /Height '+height+' /BitsPerComponent 8 /ColorSpace '+(gray?'/DeviceGray /Filter /FlateDecode':'/DeviceRGB /Filter /DCTDecode'),data);
     });
     const start=length;
     put('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');
@@ -612,7 +639,7 @@
     put('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n');
     return new Blob(chunks,{type:'application/pdf'});
   }
-  async function pageImage(svg){
+  async function pageImage(svg,number,total){
     const image=new Image();
     const src=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}));
     try{
@@ -621,10 +648,21 @@
       const width=canvas.width=2068,height=canvas.height=2924;
       const ctx=canvas.getContext('2d');
       ctx.fillStyle='white';ctx.fillRect(0,0,width,height);
-      const scale=Math.min((width-100)/image.naturalWidth,(height-100)/image.naturalHeight);
+      const scale=Math.min((width-100)/image.naturalWidth,(height-164)/image.naturalHeight);
       const w=image.naturalWidth*scale,h=image.naturalHeight*scale;
       ctx.drawImage(image,(width-w)/2,50,w,h);
-      const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.95));
+      ctx.fillStyle='#555';ctx.font='34px Georgia,serif';ctx.textAlign='center';
+      ctx.fillText(number+' / '+total,width/2,height-55);
+      // Lossless grayscale avoids JPEG halos on fine ledger lines and stems.
+      if(!numeric && typeof CompressionStream==='function'){
+        const pixels=ctx.getImageData(0,0,width,height).data;
+        const mono=new Uint8Array(width*height);
+        for(let i=0;i<mono.length;i++)mono[i]=pixels[4*i];
+        canvas.width=0;
+        const stream=new Blob([mono]).stream().pipeThrough(new CompressionStream('deflate'));
+        return {data:new Uint8Array(await new Response(stream).arrayBuffer()),width,height,gray:true};
+      }
+      const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.98));
       canvas.width=0;
       return {data:new Uint8Array(await jpeg.arrayBuffer()),width,height};
     }finally{URL.revokeObjectURL(src);}
@@ -641,19 +679,19 @@
       else {
       const sheet=new window.opensheetmusicdisplay.OpenSheetMusicDisplay(host,{...layout,pageFormat:'A4_P',disableCursor:true});
       await sheet.load(namedXml());if(token!==state.renderToken)return;
-      sheet.render();
-      fitTitle(host);
+      if(notation.value==='practice')engravePiano(sheet);
+      sheet.render();fitTitle(host);if(notation.value==='practice')markHands(host);
       }
       const pages=host.querySelectorAll('svg'),images=[];
       if(!pages.length)throw Error('empty');
       for(const page of pages){
         if(token!==state.renderToken)return;
         pdfButton.textContent='製作 PDF '+(images.length+1)+' / '+pages.length;
-        images.push(await pageImage(page));
+        images.push(await pageImage(page,images.length+1,pages.length));
       }
       if(token!==state.renderToken)return;
       const a=document.createElement('a');
-      a.href=URL.createObjectURL(pagePdf(images));a.download=titleInput.value+(numeric?'_簡譜':'')+'.pdf';
+      a.href=URL.createObjectURL(pagePdf(images));a.download=titleInput.value+(numeric?'_簡譜':notation.value==='practice'?'_鋼琴演奏譜':'')+'.pdf';
       document.body.append(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(a.href),60000);
     }catch{

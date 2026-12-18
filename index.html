@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>拾音譜 NoteGather｜瑪奇 Online 與 Mobile 樂譜手札</title>
-  <link rel="stylesheet" href="./style.css?v=2.2">
+  <title>拾音譜 NoteGather｜瑪奇 M 樂譜手札</title>
+  <link rel="stylesheet" href="./style.css?v=3.0">
   <script defer src="./vendor/opensheetmusicdisplay.min.js"></script>
   <script defer src="./config.js"></script>
-  <script defer src="./demo.js?v=2.2"></script>
-  <script defer src="./app.js?v=2.3"></script>
+  <script defer src="./demo.js?v=3.0"></script>
+  <script defer src="./app.js?v=3.0"></script>
 </head>
 <body>
   <header class="app-header">
@@ -31,7 +31,7 @@
 <path d="M80 111q22-16 27-9c3 5-7 9-6 3s20-5 26 3" stroke-width="2" stroke-dasharray="3 5"/>
 </svg>
 </span>
-      <span>拾音譜<span class="brand-light">NoteGather</span><small>瑪奇 Online / Mobile · 玩家音樂手札</small></span>
+      <span>拾音譜<span class="brand-light">NoteGather</span><small>瑪奇 M · 玩家音樂手札</small></span>
     </a>
     <button type="button" class="help" id="help">使用說明</button><span class="local-badge" id="connection" role="status">檢查轉譜服務中</span>
   </header>
@@ -42,7 +42,7 @@
       <h2>如何轉成樂譜</h2>
       <ol><li><b>選擇音樂</b><p>只上傳你有權使用的音樂。按下開始轉譜前，可以先在裝置上試聽原音。站主電腦離線時仍可播放範例。</p></li>
       <li><b>選擇編曲</b><p>想對照原曲，請保留原調並將速度留白。旋律優先會簡化和聲。短版會自動分段，手動略過前奏時擷取 60 秒。</p></li>
-      <li><b>試聽與下載</b><p>綠色游標會跟著琴聲移動。修改譜名後按 Enter 即可更新。電腦版請選瑪奇 Online，依序複製旋律、和音 1、和音 2，每卷使用一張樂譜。Mobile 可選 3 或 6 聲部。簡譜試聽只播主旋律，遊戲版可能略過部分音符，請在遊戲內確認。</p></li></ol>
+      <li><b>試聽與下載</b><p>綠色游標會跟著琴聲移動。修改譜名後按 Enter 即可更新。瑪奇 M 可選 3 或 6 聲部。簡譜試聽只播主旋律，遊戲版可能略過部分音符，請在遊戲內確認。</p></li></ol>
       <p>轉譜結果的連結可供持有者下載，請勿公開分享。服務重啟後連結可能提早失效。</p>
     </dialog>
 
@@ -70,6 +70,7 @@
             <input type="hidden" id="engine" value="a2m">
             <p class="engine-note" id="engineHint">轉譜時音檔會傳至站主電腦，處理後刪除。<br>樂譜保留約 30 分鐘，請及時下載。</p><h2 class="settings-title"><span class="step-number">02</span>編曲設定</h2>
             <div class="field local-engine-setting"><label id="profileLabel" for="profile">譜面密度</label><select id="profile" name="profile"><option value="melody">旋律優先</option><option value="full" selected>完整和聲</option></select></div>
+            <div class="field local-engine-setting"><label for="source">音樂類型</label><select id="source"><option value="auto">自動判斷</option><option value="piano">純鋼琴 · 逐鍵辨識</option><option value="mix">混音／人聲</option></select></div>
             <div class="field local-engine-setting"><label for="style">編曲方式</label><select id="style" name="style"><option value="solo">鋼琴獨奏</option><option value="accomp" selected>旋律＋伴奏</option></select></div>
 
 
@@ -78,7 +79,7 @@
 
             <div class="field-pair local-engine-setting"><div class="field"><label for="length">轉譜長度</label><select id="length" name="length"><option value="short" selected>自動短版</option><option value="full">完整全曲</option></select></div><div class="field"><label for="transposition">移調</label><select id="transposition" name="transposition"><option value="auto">自動（少升降記號）</option><option value="easiest">容易演奏</option><option value="original" selected>保留原調</option></select></div></div>
             <div class="field a2m-engine-setting"><label for="bpm">速度 BPM</label><input id="bpm" name="bpm" type="number" min="40" max="220" step="0.1" placeholder="自動偵測"></div>
-            <div class="field"><label for="mabiTarget">輸出目標</label><select id="mabiTarget"><option value="general">一般樂譜</option><option value="mabinogi_pc" selected>瑪奇 Online（電腦版）</option><option value="mabinogi_mobile">瑪奇 Mobile</option></select></div>
+            <div class="field"><label for="mabiTarget">輸出目標</label><select id="mabiTarget"><option value="general">一般樂譜</option><option value="mabinogi_mobile" selected>瑪奇 M</option></select></div>
 
           </fieldset>
           <p class="setting-hint" id="engineSettingHint">短版優先保留第一段，手動略過前奏時擷取 60 秒。</p>
@@ -102,9 +103,9 @@
           <div class="download-actions"><button type="button" class="secondary-button" id="downloadPdf" disabled>下載 PDF</button><a id="downloadXml" class="secondary-button" download>MusicXML</a><a id="downloadMidi" class="secondary-button download-midi" download><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m-3-3 3 3 3-3M3 11v3h10v-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>MIDI</a><a id="downloadMml" class="secondary-button download-mml" download hidden>下載 MML</a></div>
         </div>
 
-        <label class="score-name"><span>譜式</span><select id="notation"><option value="number">數字簡譜 · 主旋律</option><option value="staff">五線譜 · 完整編曲</option></select></label>
+        <label class="score-name"><span>譜式</span><select id="notation"><option value="number">數字簡譜 · 主旋律</option><option value="practice" disabled>鋼琴演奏譜 · 左右手</option><option value="staff">五線譜 · 完整編曲</option></select></label>
         <label class="score-name"><span>譜名</span><input aria-label="譜名" id="scoreTitle" type="text" maxlength="140" disabled autocomplete="off" placeholder="使用原始檔名"></label>
-                    <div id="mabiSettings" class="mabi-settings" hidden><div id="pcOptions" hidden><div class="game-caption"><span class="star">✦</span>瑪奇 Online · 電腦版<small>三聲部</small></div><div class="field"><label for="pcMode">作曲 Rank 1 · 字數</label><select id="pcMode"><option value="standard">一般 · 1200 / 800 / 500</option><option value="instrumental">排除歌唱 · 1600 / 1200 / 900</option></select></div><div class="field"><label for="pcVolume">樂譜卷次</label><select id="pcVolume"></select></div><button class="secondary-button" id="copyPC" type="button">複製整卷 MML</button></div><div class="game-caption"><span class="star">✦</span>瑪奇 Mobile 樂譜<small>每聲部上限 2,400 字</small></div>
+                    <div id="mabiSettings" class="mabi-settings" hidden><div class="game-caption"><span class="star">✦</span>瑪奇 M 樂譜<small>每聲部上限 2,400 字</small></div>
               <div class="field"><label for="mabiTracks">聲部數</label><select id="mabiTracks"><option value="3">3 聲部</option><option value="6">6 聲部</option></select></div>
               <div class="field"><label for="mabiInstrument">樂器音域</label><select id="mabiInstrument"><option value="lute">魯特琴 · E1–E7</option><option value="mandolin">曼陀林 · E1–E7</option><option value="custom">自訂音域</option></select></div>
               <div id="mabiRangeFields" class="field-pair mabi-range" hidden><div class="field"><label for="mabiLow">最低音</label><select id="mabiLow"></select></div><div class="field"><label for="mabiHigh">最高音</label><select id="mabiHigh"></select></div></div>
