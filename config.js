@@ -1,2 +1,2 @@
 // Public NoteGather API
-window.NOTEGATHER_API = "https://ridge-timber-editions-baghdad.trycloudflare.com";
+window.NOTEGATHER_API = "https://cabin-extraordinary-sign-ourselves.trycloudflare.com";
