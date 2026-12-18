@@ -1,2 +1,2 @@
 // Public NoteGather API
-window.NOTEGATHER_API = "https://cabin-extraordinary-sign-ourselves.trycloudflare.com";
+window.NOTEGATHER_API = "https://angels-traffic-erik-forest.trycloudflare.com";
