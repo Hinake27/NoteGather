@@ -13,27 +13,48 @@
   function formatTime(seconds){seconds=Math.max(0,Number(seconds)||0);return `${Math.floor(seconds/60)}:${String(Math.floor(seconds%60)).padStart(2,'0')}`;}
   function bytesLabel(bytes){return bytes>=1024*1024?`${(bytes/(1024*1024)).toFixed(1)} MiB`:`${Math.max(1,Math.round(bytes/1024))} KiB`;}
   const isLocal=['127.0.0.1','localhost'].includes(location.hostname);
-  const endpoint=(isLocal?location.origin:String(window.NOTEGATHER_API||'')).replace(/\/$/,'');
+  let endpoint=(isLocal?location.origin:String(window.NOTEGATHER_API||'')).replace(/\/$/,'');
   function localUrl(value){
     if(!endpoint || (!isLocal && !/^https:\/\/[^/]+$/.test(endpoint)))throw Error('尚未設定轉譜服務');
     const url=new URL(value,endpoint);
     if(url.origin!==endpoint||!url.pathname.startsWith('/api/'))throw Error('轉譜服務網址無效');
     return url.href;
   }
-  async function probe(){
+  // A Quick Tunnel receives a new address on each launch. Read the published
+  // setting as data, including on tabs opened before the latest Pages deploy.
+  let probing=null;
+  async function refreshEndpoint(){
+    if(isLocal||location.protocol!=='https:')return;
+    const url=new URL('./config.js',location.href);
+    url.searchParams.set('check',String(Date.now()));
+    const res=await fetch(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(6000)});
+    if(!res.ok)throw Error('設定讀取失敗');
+    const match=(await res.text()).match(/^\s*window\.NOTEGATHER_API\s*=\s*["'](https:\/\/[a-zA-Z0-9.-]+(?::\d+)?|)["']\s*;?\s*$/m);
+    if(!match)throw Error('無法讀取服務網址');
+    endpoint=match[1];
+  }
+  async function checkService(){
     const label=$('connection');
     try{
-      const res=await fetch(localUrl('/api/health'),{cache:'no-store',signal:AbortSignal.timeout(6500)});
+      await refreshEndpoint();
+      const res=await fetch(localUrl('/api/health'),{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(6500)});
       if(!res.ok||!(await res.json()).ok)throw Error();
       label.textContent='服務在線';
       delete label.dataset.offline;return true;
     }catch{
-      label.textContent=endpoint?'服務離線':'尚未連線';
+      label.textContent=endpoint?'服務離線 · 自動重試':'等待連線 · 自動重試';
       label.dataset.offline='yes';return false;
     }
   }
+  function probe(){
+    if(!probing)probing=checkService().finally(()=>{probing=null;});
+    return probing;
+  }
+  function checkVisible(){if(!document.hidden&&!state.busy)probe();}
   probe();
-  setInterval(()=>{if(!document.hidden)probe();},60000);
+  setInterval(checkVisible,30000);
+  document.addEventListener('visibilitychange',checkVisible);
+  window.addEventListener('online',checkVisible);
 
   function setBadge(text,kind=''){ui.statusBadge.textContent=text;ui.statusBadge.className=`status-badge ${kind}`;}
   function setBusy(busy){state.busy=busy;ui.settings.disabled=busy;ui.audioFile.disabled=busy;ui.changeFile.disabled=busy;ui.convertButton.disabled=busy||!state.file;ui.convertButton.classList.toggle('is-busy',busy);ui.convertLabel.textContent=busy?'正在轉譜':'開始轉譜';ui.dropZone.setAttribute('aria-disabled',String(busy));}
