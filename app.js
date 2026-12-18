@@ -68,7 +68,7 @@
     showError(ui.inputError,'');state.file=file;
     if(state.originalUrl)URL.revokeObjectURL(state.originalUrl);
     state.originalUrl=URL.createObjectURL(file);ui.originalAudio.src=state.originalUrl;
-    ui.selectedFile.hidden=false;ui.originalPlayer.hidden=false;ui.fileName.textContent=file.name;ui.fileName.title=file.name;ui.fileSize.textContent=bytesLabel(file.size);ui.dropTitle.textContent='已選擇音樂檔';ui.dropDetail.textContent='點此更換，或拖曳另一個檔案';ui.convertButton.disabled=false;
+    ui.dropZone.hidden=true;ui.selectedFile.hidden=false;ui.originalPlayer.hidden=false;ui.fileName.textContent=file.name;ui.fileName.title=file.name;ui.fileSize.textContent=bytesLabel(file.size);ui.dropTitle.textContent='已選擇音樂檔';ui.dropDetail.textContent='點此更換，或拖曳另一個檔案';ui.convertButton.disabled=false;
   }
 
   ui.dropZone.addEventListener('click',()=>{if(!state.busy)ui.audioFile.click();});
@@ -76,8 +76,8 @@
   ui.changeFile.addEventListener('click',()=>ui.audioFile.click());
   ui.audioFile.addEventListener('change',()=>{chooseFile(ui.audioFile.files[0]);ui.audioFile.value='';});
   for(const type of ['dragenter','dragover'])ui.dropZone.addEventListener(type,event=>{event.preventDefault();if(!state.busy)ui.dropZone.classList.add('dragging');});
-  for(const type of ['dragleave','drop'])ui.dropZone.addEventListener(type,event=>{event.preventDefault();ui.dropZone.classList.remove('dragging');});
-  ui.dropZone.addEventListener('drop',event=>{if(state.busy)return;const files=event.dataTransfer?.files;if(files?.length>1){showError(ui.inputError,'一次請選擇一個音樂檔。');return;}chooseFile(files?.[0]);});
+  for(const type of ['dragleave','drop'])document.querySelector('.input-panel').addEventListener(type,event=>{event.preventDefault();ui.dropZone.classList.remove('dragging');});
+  document.querySelector('.input-panel').addEventListener('drop',event=>{if(state.busy)return;const files=event.dataTransfer?.files;if(files?.length>1){showError(ui.inputError,'一次請選擇一個音樂檔。');return;}chooseFile(files?.[0]);});
   // Prevent a missed drop from navigating away from the local workspace.
   window.addEventListener('dragover',event=>event.preventDefault());
   window.addEventListener('drop',event=>event.preventDefault());
@@ -763,6 +763,17 @@
   ui.style.addEventListener('change',()=>{if(ui.style.value==='accomp'&&ui.level.value==='1')ui.level.value='5';});populateMabiPitchOptions(ui.mabiLow,28);populateMabiPitchOptions(ui.mabiHigh,100);
   ui.mabiTarget.addEventListener('change',syncMabiControls);ui.mabiInstrument.addEventListener('change',syncMabiControls);ui.mabiTracks.addEventListener('change',syncMabiControls);ui.mabiLow.addEventListener('change',syncMabiControls);ui.mabiHigh.addEventListener('change',syncMabiControls);ui.mabiRangePolicy.addEventListener('change',syncMabiControls);syncMabiControls();
   $('help').onclick=()=>$('guide').showModal();
+  const updateHint=()=>{
+    ui.engineSettingHint.textContent=ui.length.value==='full'
+      ? '完整全曲可能超過遊戲每聲部 2,400 字上限。'
+      : Number(ui.skipIntro.value)>0 ? '從指定秒數開始擷取 60 秒。' : '自動短版會擷取適合遊戲演奏的片段。';
+  };
+  ui.length.onchange=ui.skipIntro.oninput=updateHint;
+  updateHint();
+  ui.convertForm.addEventListener('invalid',e=>{
+    const details=e.target.closest('details');
+    if(details)details.open=true;
+  },true);
   const demo=window.pianoDemo;
   if(demo){
     const url=(data,type)=>URL.createObjectURL(new Blob([data],{type}));
