@@ -123,15 +123,17 @@
   async function completeJob(result){
     clearTimeout(state.pollTimer);setBusy(false);ui.progressSpinner.hidden=true;
     if(!result?.xmlUrl||!result?.midiUrl||!result?.eventsUrl){failJob('轉譜結果缺少樂譜或 MIDI 檔案。');return;}
-    if(!result.demo)try{result={...result,practiceUrl:result.practiceUrl?localUrl(result.practiceUrl):null,xmlUrl:localUrl(result.xmlUrl),midiUrl:localUrl(result.midiUrl),eventsUrl:localUrl(result.eventsUrl)};}catch(error){failJob(error.message);return;}
+    if(!result.demo)try{result={...result,proUrl:result.proUrl?localUrl(result.proUrl):null,practiceUrl:result.practiceUrl?localUrl(result.practiceUrl):null,xmlUrl:localUrl(result.xmlUrl),midiUrl:localUrl(result.midiUrl),eventsUrl:localUrl(result.eventsUrl)};}catch(error){failJob(error.message);return;}
     state.result=result;setBadge(result.demo?'範例樂譜':'已完成','complete');ui.progressPanel.hidden=true;ui.resultSubtitle.textContent=result.demo?'試聽《晨光小品》，或匯入自己的音樂。':'可修改譜名，再下載整份樂譜。';ui.resultTitle.textContent=result.title||state.file?.name||'轉譜樂譜';ui.resultTitle.title=ui.resultTitle.textContent;
     titleInput.value=ui.resultTitle.textContent;ui.downloadXml.href=result.xmlUrl;ui.downloadMidi.href=result.midiUrl;ui.resultToolbar.hidden=false;syncMabiControls();ui.playbackPanel.hidden=false;ui.playbackStatus.textContent='試聽完整鋼琴譜，遊戲聲部請在遊戲內確認。';ui.playButton.disabled=false;ui.playLabel.textContent='鋼琴試聽';ui.emptyState.hidden=true;
     updateResultMeta(result.notes,result.duration,result.bpm);if(result.chorus)ui.resultMeta.textContent+=` · 已自動挑選第 ${result.chorus.startBar} 小節起的副歌／高潮`;if(result.autoIntro)ui.resultMeta.textContent+=` · 已自動略過前奏 ${result.autoIntro.bars} 小節`;
     notation.querySelector('[value="practice"]').disabled=!result.practiceUrl;
+    notation.querySelector('[value="pro"]').disabled=!result.proUrl;
+    notation.value='staff';
     if(result.practiceUrl && result.recognition==='piano')notation.value='practice';
-    else if(notation.value==='practice')notation.value='staff';
+
     renderScore(result.xmlUrl);
-    getEvents().then(events=>{if(state.result!==result)return;transport.duration=events.duration;updateResultMeta(events.notes.length,events.duration,events.bpm);updateTransportUi(0,events.duration);}).catch(()=>{if(state.result===result)ui.playbackStatus.textContent='試聽資料暫時無法讀取，可點播放重試；樂譜與 MIDI 仍可下載。';});
+    getEvents().then(events=>{if(state.result!==result||(isPro()&&pro))return;transport.duration=events.duration;updateResultMeta(events.notes.length,events.duration,events.bpm);updateTransportUi(0,events.duration);}).catch(()=>{if(state.result===result)ui.playbackStatus.textContent='試聽資料暫時無法讀取，可點播放重試；樂譜與 MIDI 仍可下載。';});
   }
 
   function updateResultMeta(notes,duration,bpm){const parts=[];if(Number.isFinite(Number(notes))&&Number(notes)>0)parts.push(`${Number(notes).toLocaleString()} 個音符`);if(Number.isFinite(Number(duration))&&Number(duration)>0)parts.push(formatTime(duration));if(Number.isFinite(Number(bpm))&&Number(bpm)>0)parts.push(`${Number(bpm).toFixed(1)} BPM`);parts.push('鋼琴樂譜');ui.resultMeta.textContent=parts.join(' · ');}
@@ -205,10 +207,13 @@
   const pdfButton=$('downloadPdf'), titleInput=$('scoreTitle');
   const layout={backend:'svg',autoResize:false,newSystemFromXML:true,drawMeasureNumbersOnlyAtSystemStart:true,
     drawTitle:true,drawPartNames:false,drawPartAbbreviations:false,followCursor:false};
-  let studyXml='';
+  let studyXml='',pro=null;
+  const isPro=()=>notation.value==='pro';
+  const suffix=()=>isPro()?'_專業鋼琴演奏譜':notation.value==='practice'?'_鋼琴演奏譜':'';
+  const hint=()=>isPro()?'專業版 · 和弦、排練記號與強弱為編曲建議。遊戲 MML 仍使用原編曲。':'試聽完整鋼琴譜，遊戲聲部請在遊戲內確認。';
   let xmlSource='',xmlLink='',timeline=null,resizeTimer;
   function resetSheet(){
-    studyXml='';numeric=null;
+    studyXml='';if(pro)URL.revokeObjectURL(pro.href);pro=null;
     clearTimeout(resizeTimer);
     timeline=null;
     xmlSource='';
@@ -253,7 +258,7 @@
   }
 
   function namedXml(){
-    const doc=new DOMParser().parseFromString(notation.value==='practice'?groupEnding(studyXml):xmlSource,'application/xml');
+    const doc=new DOMParser().parseFromString(isPro()?pro.xml:notation.value==='practice'?groupEnding(studyXml):xmlSource,'application/xml');
     if(doc.querySelector('parsererror'))throw Error('無法讀取譜面標題');
     const root=doc.documentElement;
     const el=name=>doc.createElementNS(root.namespaceURI,name);
@@ -274,8 +279,8 @@
     if(xmlLink)URL.revokeObjectURL(xmlLink);
     xmlLink=URL.createObjectURL(new Blob([xml],{type:'application/vnd.recordare.musicxml+xml'}));
     ui.downloadXml.href=xmlLink;
-    ui.downloadXml.download=name+(notation.value==='practice'?'_鋼琴演奏譜':'')+'.musicxml';
-    nameMml();ui.downloadMidi.download=name+'.mid';
+    ui.downloadXml.download=name+suffix()+'.musicxml';
+    nameMml();ui.downloadMidi.href=isPro()?pro.href:state.result.midiUrl;ui.downloadMidi.download=name+suffix()+'.mid';
     ui.resultTitle.textContent=ui.resultTitle.title=name;
     return xml;
   }
@@ -284,6 +289,10 @@
     // Limit line length without squeezing dense bars into a fixed width.
     const rules=sheet.EngravingRules;
     rules.RenderXMeasuresPerLineAkaSystem=4;
+    if(isPro()){
+      rules.MinimumDistanceBetweenSystems=10;
+      rules.ChordSymbolTextHeight=2.1;
+    }
     rules.MeasureNumberLabelHeight=1.65;
     rules.MeasureNumberLabelXOffset=-2.4;
     rules.BetweenStaffDistance=Math.max(6,rules.BetweenStaffDistance||0);
@@ -407,129 +416,8 @@
       timeline={c,beats,index:0,row:null};
     }catch{c.hide();}
   }
-  let numeric=null;
   const notation=$('notation');
   notation.onchange=()=>{stopPlayback();if(xmlSource)renderScore();};
-  function makeNumbers(events,xml){
-    const fifths=Number(xml.match(/<fifths>\s*(-?\d+)/)?.[1]||0);
-    const key=((7*fifths)%12+12)%12;
-    const names=fifths<0?'C D♭ D E♭ E F G♭ G A♭ A B♭ B':'C C♯ D D♯ E F F♯ G G♯ A A♯ B';
-    const scale=(fifths<0?'1 ♭2 2 ♭3 3 4 ♭5 5 ♭6 6 ♭7 7':'1 ♯1 2 ♯2 3 4 ♯4 5 ♯5 6 ♯6 7').split(' ');
-    const unit=60/events.bpm/12;
-    const right=events.notes.filter(n=>String(n.staff??1)==='1');
-    const attacks=new Map();
-    for(const n of right.length?right:events.notes){
-      const t=Math.round(n.start/unit);
-      if(!attacks.has(t)||attacks.get(t).note<n.note)attacks.set(t,n);
-    }
-    const starts=[...attacks.keys()];
-    const notes=starts.map((t,i)=>{
-      const n=attacks.get(t);
-      const end=Math.min(starts[i+1]??Infinity,Math.max(t+1,Math.round((n.start+n.duration)/unit)));
-      return {...n,t,end,start:t*unit,duration:(end-t)*unit};
-    });
-    const meter=xml.includes('<beats>3</beats>')?3:4,barSteps=meter*12;
-    const bars=[];
-    let idx=0;
-    for(let b=0;b<Math.ceil((notes.at(-1)?.end||1)/barSteps);b++){
-      const beats=[];
-      for(let t=b*barSteps;t<(b+1)*barSteps;t+=12){
-        const spans=[];
-        for(let p=t;p<t+12;){
-          while(notes[idx]?.end<=p)idx++;
-          const n=notes[idx], sounding=n?.t<=p;
-          const end=Math.min(t+12,sounding?n.end:n?.t??Infinity);
-          spans.push({p,end,n:sounding?n:null});
-          p=end;
-        }
-        const triplet=spans.some(s=>(s.end-s.p)%3);
-        const cells=[];
-        for(const {p,end,n} of spans){
-          const diff=n?n.note-60-key:0;
-          for(let q=p;q<end;){
-            const [len,lines,dot]=(triplet?[[8,0],[6,1,true],[4,1],[3,2,true],[2,2],[1,3]]:[[12,0],[9,1,true],[6,1],[3,2]]).find(([v])=>v<=end-q);
-            const held=n&&q>n.t;
-            const glyph=!n?'0':held&&len===12?'–':scale[(diff%12+12)%12];
-            cells.push({q,glyph,lines,dot,oct:glyph==='–'?0:Math.floor(diff/12),tie:held&&len!==12});
-            q+=len;
-          }
-        }
-        beats.push({cells,triplet});
-      }
-      bars.push({beats,b,width:beats.reduce((s,v)=>s+Math.max(44,v.cells.length*32),0)});
-    }
-    return {meter,bars,notes,unit,key:names.split(' ')[key],bpm:events.bpm};
-  }
-
-  function drawNumbers(host,data,pdf=false){
-    const width=pdf?960:Math.max(300,host.clientWidth-42,...data.bars.map(b=>b.width+28));
-    const rows=[];
-    let row=[],used=0;
-    for(const bar of data.bars){
-      if(row.length===4||used+bar.width>width-28){rows.push(row);row=[];used=0;}
-      row.push(bar);used+=bar.width;
-    }
-    rows.push(row);
-    host.replaceChildren();
-    const wrap=document.createElement('div');
-    wrap.className='number-sheet';wrap.style.width=width+'px';host.append(wrap);
-    const marks=[];
-    for(let page=0;page<rows.length;page+=12){
-      const group=rows.slice(page,page+12),height=pdf?1358:110+group.length*102;
-      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-      svg.setAttribute('width',width);svg.setAttribute('height',height);
-      svg.setAttribute('viewBox','0 0 '+width+' '+height);
-      wrap.append(svg);
-      let body='';
-      function label(x,y,s,size=22,color='#413429'){
-        body+='<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+color+'">'+s+'</text>';
-      }
-      function line(x,y,w,h=0){
-        body+='<path d="M'+x+' '+y+'l'+w+' '+h+'" stroke="#604c39" stroke-width="1.5"/>';
-      }
-      label(width/2,33,'',25);
-      label(width/2,62,'1 = '+data.key+'　 '+data.meter+'/4　 ♩ = '+Math.round(data.bpm)+'　 主旋律',15,'#397764');
-      group.forEach((bars,r)=>{
-        const y=133+r*102;
-        let x=14;
-        const factor=Math.min(1.42,(width-28)/bars.reduce((s,b)=>s+b.width,0));
-        line(x,y-18,0,28);
-        for(const bar of bars){
-          label(x+8,y-33,bar.b+1,11,'#937956');
-          for(const beat of bar.beats){
-            const w=Math.max(44,beat.cells.length*32)*factor,step=w/beat.cells.length;
-            if(beat.triplet){
-              label(x+w/2,y-38,3,12);
-              line(x+6,y-42,w/2-13);line(x+w/2+7,y-42,w/2-13);
-            }
-            beat.cells.forEach((c,i)=>{
-              const cx=x+(i+.5)*step;
-              if(!pdf)marks.push({q:c.q,x:cx,y:y+page/12*1334,b:bar.b});
-              label(cx,y,c.glyph.slice(-1));
-              if(c.glyph.length>1)label(cx-10,y-10,c.glyph[0],14);
-              if(c.dot)label(cx+10,y-3,'·',18);
-              for(let k=0;k<c.lines;k++)line(cx-10,y+5+k*4,20);
-              for(let k=0;k<Math.abs(c.oct);k++){
-                const cy=c.oct>0?y-22-5*k:y+7+4*c.lines+5*k;
-                body+='<circle cx="'+cx+'" cy="'+cy+'" r="1.7" fill="#413429"/>';
-              }
-              if(c.tie)body+='<path d="M'+(cx-14)+' '+(y-21)+'q6 -8 12 -5" fill="none" stroke="#413429"/>';
-            });
-            x+=w;
-          }
-          line(x,y-18,0,28);
-        }
-      });
-      svg.innerHTML='<g text-anchor="middle" font-family="Arial, Microsoft JhengHei, sans-serif" font-weight="600">'+body+'</g>';
-      const title=svg.querySelector('text');
-      title.textContent=titleInput.value;
-      if(title.getComputedTextLength()>width-24){title.setAttribute('textLength',width-24);title.setAttribute('lengthAdjust','spacingAndGlyphs');}
-    }
-    if(!pdf){
-      const mark=document.createElement('span');mark.className='number-mark';mark.width=28;mark.hidden=true;wrap.append(mark);
-      Object.assign(data,{marks,mark,index:-1});
-    }
-  }
   const bar=$('transportBar'), follow=$('autoFollow'), barFollow=$('barFollow');
   function revealMark(mark,newRow){
     if(!follow.checked||!mark||mark.hidden)return;
@@ -542,7 +430,7 @@
   }
   function setFollow(on){
     follow.checked=barFollow.checked=on;
-    if(on&&transport.playing)revealMark(numeric?.mark||timeline?.c.cursorElement,true);
+    if(on&&transport.playing)revealMark(timeline?.c.cursorElement,true);
   }
   for(const control of [follow,barFollow])control.onchange=()=>setFollow(control.checked);
   function releaseFollow(){
@@ -564,25 +452,12 @@
     if(e.key==='Escape'&&!bar.hidden&&!document.querySelector('dialog[open]'))stopAll();
     if(['PageUp','PageDown','Home','End','ArrowUp','ArrowDown'].includes(e.key))releaseFollow();
   });
-  function followNumbers(seconds){
-    const d=numeric,mark=d.mark;
-    const prev=d.marks[d.index];
-    while(d.marks[d.index+1]?.q*d.unit<=seconds+.0001)d.index++;
-    const m=d.marks[d.index];
-    if(!m||prev===m)return;
-    mark.hidden=false;mark.style.left=m.x-14+'px';mark.style.top=m.y-24+'px';
-    positionStar(mark,m.y!==prev?.y);
-    $('measureNow').textContent='第 '+(m.b+1)+' 小節';
-    revealMark(mark,m.y!==prev?.y);
-  }
-
 
   function followScore(seconds){
-    if(numeric)return followNumbers(seconds);
-    if(!timeline||!state.events)return;
+    const active=isPro()?pro?.events:state.events;if(!timeline||!active)return;
     const {c,beats}=timeline;
     if(!beats.length)return;
-    const beat=seconds*state.events.bpm/60;
+    const beat=seconds*active.bpm/60;
     try{
       if(!c.Hidden && (timeline.index+1===beats.length||beats[timeline.index+1]>beat+.0001))return;
       while(timeline.index+1<beats.length && beats[timeline.index+1]<=beat+.0001){
@@ -602,7 +477,6 @@
     }catch{resetStar();c.hide();timeline=null;$('measureNow').textContent='';}
   }
   function rewindCursor(){
-    if(numeric){numeric.mark.hidden=true;numeric.index=-1;}
     resetStar();
     if(timeline){
       timeline.c.hide();timeline.c.reset();timeline.index=0;timeline.row=null;
@@ -621,6 +495,21 @@
         const raw=await response.text();if(token!==state.renderToken)return;
         xmlSource=raw;studyXml="";titleInput.disabled=false;
       }
+      if(isPro()&&!pro){
+        try{
+          const res=await fetch(state.result.proUrl);
+          if(!res.ok)throw Error();
+          const data=await res.json();
+          if(token!==state.renderToken)return;
+          const events=normalizeEvents(data.events);
+          const href=URL.createObjectURL(new Blob([Uint8Array.from(atob(data.midi),c=>c.charCodeAt(0))],{type:'audio/midi'}));
+          pro={xml:data.xml,events,href};
+        }catch{
+          if(token!==state.renderToken)return;
+          notation.value='staff';
+          showError(ui.scoreNotice,'專業譜載入失敗，已改用完整五線譜。');
+        }
+      }
       if(notation.value==='practice'&&!studyXml){
         try{
           const res=await fetch(state.result.practiceUrl);
@@ -635,24 +524,21 @@
         }
       }
       const xml=namedXml();
-      state.osmd?.clear();state.osmd=null;ui.score.replaceChildren();numeric=null;
-      const numbers=notation.value==='number';
-      ui.handSelect.hidden=numbers;
-      pdfButton.textContent=numbers?'下載簡譜 PDF':'下載 PDF';
-      if(!transport.playing)ui.playbackStatus.textContent=numbers?'試聽簡譜主旋律 · 0 休止，橫線延音，上下點表示八度。遊戲 MML 另含和音。':'試聽完整鋼琴譜，遊戲聲部請在遊戲內確認。';
-      if(numbers){
-        const events=await getEvents();
-        if(token!==state.renderToken)return;
-        const data=makeNumbers(events,xml);
-        drawNumbers(ui.score,data);
-        numeric=data;pdfButton.disabled=false;return;
-      }
+      state.osmd?.clear();state.osmd=null;ui.score.replaceChildren();
+      ui.handSelect.hidden=false;
+      if(!transport.playing)ui.playbackStatus.textContent=hint();
       const Constructor=window.opensheetmusicdisplay?.OpenSheetMusicDisplay;
       if(!Constructor)throw Error('無法載入預覽元件，仍可下載 MusicXML。');
       const sheet=new Constructor(ui.score,{...layout,cursorsOptions:[{type:0,color:'#00a675',alpha:.36,follow:false}]});
       await sheet.load(xml);if(token!==state.renderToken)return;
-      if(notation.value==='practice')engravePiano(sheet);state.osmd=sheet;sheet.render();indexCursor();
+      if(isPro()||notation.value==='practice')engravePiano(sheet);state.osmd=sheet;sheet.render();indexCursor();
       pdfButton.disabled=false;
+      const active=isPro()?pro.events:state.events;
+      if(active&&!transport.playing){
+        transport.duration=active.duration;
+        updateTransportUi(0,active.duration);
+        updateResultMeta(active.notes.length,active.duration,active.bpm);
+      }
     }catch(error){
       if(token!==state.renderToken)return;
       ui.score.hidden=true;showError(ui.scoreNotice,error.message||'樂譜預覽無法顯示。');
@@ -665,7 +551,6 @@
     const width=Math.round(entry.contentRect.width);
     if(width===lastWidth)return;
     lastWidth=width;clearTimeout(resizeTimer);
-    if(width&&numeric)resizeTimer=setTimeout(()=>{if(numeric&&!ui.score.hidden)drawNumbers(ui.score,numeric);},200);
     if(width&&state.osmd)resizeTimer=setTimeout(()=>{
       if(!state.osmd||ui.score.hidden)return;
       state.osmd.render();indexCursor();
@@ -716,7 +601,7 @@
       ctx.fillStyle='#555';ctx.font='34px Georgia,serif';ctx.textAlign='center';
       ctx.fillText(number+' / '+total,width/2,height-55);
       // Lossless grayscale avoids JPEG halos on fine ledger lines and stems.
-      if(!numeric && typeof CompressionStream==='function'){
+      if(typeof CompressionStream==='function'){
         const pixels=ctx.getImageData(0,0,width,height).data;
         const mono=new Uint8Array(width*height);
         for(let i=0;i<mono.length;i++)mono[i]=pixels[4*i];
@@ -737,13 +622,10 @@
     pdfButton.disabled=true;pdfButton.textContent='排版中…';
     ui.scoreNotice.hidden=true;
     try{
-      if(numeric)drawNumbers(host,numeric,true);
-      else {
       const sheet=new window.opensheetmusicdisplay.OpenSheetMusicDisplay(host,{...layout,pageFormat:'A4_P',disableCursor:true});
       await sheet.load(namedXml());if(token!==state.renderToken)return;
-      if(notation.value==='practice')engravePiano(sheet);
+      if(isPro()||notation.value==='practice')engravePiano(sheet);
       sheet.render();fitTitle(host);if(notation.value==='practice')markHands(host);
-      }
       const pages=host.querySelectorAll('svg'),images=[];
       if(!pages.length)throw Error('empty');
       for(const page of pages){
@@ -753,25 +635,28 @@
       }
       if(token!==state.renderToken)return;
       const a=document.createElement('a');
-      a.href=URL.createObjectURL(pagePdf(images));a.download=titleInput.value+(numeric?'_簡譜':notation.value==='practice'?'_鋼琴演奏譜':'')+'.pdf';
+      a.href=URL.createObjectURL(pagePdf(images));a.download=titleInput.value+suffix()+'.pdf';
       document.body.append(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(a.href),60000);
     }catch{
       if(token===state.renderToken)showError(ui.scoreNotice,'PDF 匯出失敗，請再試一次或先下載 MusicXML。');
     }finally{
-      host.remove();if(token===state.renderToken){pdfButton.textContent=numeric?'下載簡譜 PDF':'下載 PDF';pdfButton.disabled=!state.osmd&&!numeric;}
+      host.remove();if(token===state.renderToken){pdfButton.textContent='下載 PDF';pdfButton.disabled=!state.osmd;}
     }
   });
 
+  function normalizeEvents(raw){
+      const bpm=Number(raw.bpm)>0?Number(raw.bpm):120;const ticks=Number(raw.ticksPerBeat)>0?Number(raw.ticksPerBeat):480;const factor=60/bpm/ticks;
+      if(!Array.isArray(raw.notes))throw new Error('試聽資料格式無效');
+      const notes=raw.notes.map(note=>({...note,note:Number(note.note),start:Number(note.start)*factor,duration:Number(note.duration)*factor,velocity:Number.isFinite(Number(note.velocity))?Math.max(0,Math.min(127,Number(note.velocity))):80})).filter(note=>Number.isFinite(note.note)&&note.note>=0&&note.note<=127&&Number.isFinite(note.start)&&note.start>=0&&Number.isFinite(note.duration)&&note.duration>0).sort((a,b)=>a.start-b.start);
+      const duration=notes.reduce((max,note)=>Math.max(max,note.start+note.duration),0);const events={bpm,ticksPerBeat:ticks,notes,duration};return events;
+  }
   async function getEvents(){
     if(state.events)return state.events;if(state.eventPromise)return state.eventPromise;if(!state.result)throw new Error('尚無試聽結果');
     const result=state.result;
     const promise=(async()=>{
       const response=await fetch(result.eventsUrl,{cache:'no-store'});if(!response.ok)throw new Error('試聽資料無法讀取');const raw=await response.json();
-      const bpm=Number(raw.bpm)>0?Number(raw.bpm):120;const ticks=Number(raw.ticksPerBeat)>0?Number(raw.ticksPerBeat):480;const factor=60/bpm/ticks;
-      if(!Array.isArray(raw.notes))throw new Error('試聽資料格式無效');
-      const notes=raw.notes.map(note=>({...note,note:Number(note.note),start:Number(note.start)*factor,duration:Number(note.duration)*factor,velocity:Number.isFinite(Number(note.velocity))?Math.max(0,Math.min(127,Number(note.velocity))):80})).filter(note=>Number.isFinite(note.note)&&note.note>=0&&note.note<=127&&Number.isFinite(note.start)&&note.start>=0&&Number.isFinite(note.duration)&&note.duration>0).sort((a,b)=>a.start-b.start);
-      const duration=notes.reduce((max,note)=>Math.max(max,note.start+note.duration),0);const events={bpm,ticksPerBeat:ticks,notes,duration};if(state.result===result)state.events=events;return events;
+      const events=normalizeEvents(raw);if(state.result===result)state.events=events;return events;
     })();state.eventPromise=promise;
     try{return await promise;}finally{if(state.eventPromise===promise)state.eventPromise=null;}
   }
@@ -795,7 +680,7 @@
     for(const node of transport.active){try{node.source.stop();}catch{}try{node.source.disconnect();node.gain.disconnect();}catch{}}transport.active.clear();
     rewindCursor();
     ui.playButton.disabled=false;ui.playLabel.textContent='鋼琴試聽';ui.stopButton.disabled=true;updateTransportUi(finished?transport.duration:0,transport.duration||state.events?.duration||0);
-    if(state.result)ui.playbackStatus.textContent=finished?'試聽完畢。':numeric?'試聽簡譜主旋律，遊戲 MML 另含和音。':'試聽完整鋼琴譜，遊戲聲部請在遊戲內確認。';
+    if(state.result)ui.playbackStatus.textContent=finished?'試聽完畢。':hint();
   }
 
   function scheduleNote(note){
@@ -811,14 +696,14 @@
   function animatePlayback(){if(!transport.playing)return;const elapsed=Math.max(0,transport.context.currentTime-transport.origin);updateTransportUi(elapsed,transport.duration);if(transport.context.currentTime>=transport.origin){followScore(elapsed);bounceStar(elapsed);}if(elapsed>=transport.duration+.15){stopPlayback({finished:true});return;}transport.frame=requestAnimationFrame(animatePlayback);}
 
   ui.playButton.addEventListener('click',async()=>{
-    if(!state.result)return;if(notation.value==="number"&&!numeric){ui.playbackStatus.textContent="請等待簡譜排版完成，或切換至五線譜。";return;}stopPlayback();const token=transport.token;transport.loading=true;ui.playButton.disabled=true;ui.playLabel.textContent='準備音色';ui.stopButton.disabled=false;showTransport();ui.playbackStatus.textContent='正在讀取鋼琴取樣…';ui.originalAudio.pause();
+    if(!state.result)return;if(isPro()&&!pro)return;stopPlayback();const token=transport.token;transport.loading=true;ui.playButton.disabled=true;ui.playLabel.textContent='準備音色';ui.stopButton.disabled=false;showTransport();ui.playbackStatus.textContent='正在讀取鋼琴取樣…';ui.originalAudio.pause();
     try{
-      const ctx=ensureContext();await ctx.resume();const events=await getEvents();if(token!==transport.token)return;
-      const hand=ui.handSelect.value;const notes=numeric?.notes??events.notes.filter(note=>hand==='both'||String(note.staff??'1')===(hand==='right'?'1':'2'));
+      const ctx=ensureContext();await ctx.resume();const events=isPro()?pro.events:await getEvents();if(token!==transport.token)return;
+      const hand=ui.handSelect.value;const notes=events.notes.filter(note=>hand==='both'||String(note.staff??'1')===(hand==='right'?'1':'2'));
       if(!notes.length)throw new Error(hand==='both'?'這份樂譜沒有可播放的音符。':`這份樂譜沒有${hand==='right'?'右':'左'}手音符。`);
       const required=[...new Map(notes.map(note=>{const sample=nearestSample(note.note);return [sample.name,sample];})).values()];
       await Promise.all(required.map(async sample=>{const buffer=await loadSample(sample);transport.buffers.set(sample.name,buffer);}));if(token!==transport.token)return;
-      transport.loading=false;transport.notes=notes;transport.index=0;transport.duration=numeric?notes.at(-1).start+notes.at(-1).duration:events.duration;transport.origin=ctx.currentTime+.08;transport.playing=true;ui.playButton.disabled=false;ui.playLabel.textContent='重新播放';ui.playbackStatus.textContent=`正在播放${numeric?"簡譜主旋律":hand==='both'?'雙手':hand==='right'?'右手':'左手'}鋼琴 · ${events.bpm.toFixed(0)} BPM`;
+      transport.loading=false;transport.notes=notes;transport.index=0;transport.duration=events.duration;transport.origin=ctx.currentTime+.08;transport.playing=true;ui.playButton.disabled=false;ui.playLabel.textContent='重新播放';ui.playbackStatus.textContent=`正在播放${hand==='both'?'雙手':hand==='right'?'右手':'左手'}鋼琴 · ${events.bpm.toFixed(0)} BPM`;
       scheduleWindow();transport.interval=setInterval(scheduleWindow,50);animatePlayback();
     }catch(error){if(token!==transport.token)return;stopPlayback();ui.playbackStatus.textContent=error.message||'鋼琴試聽無法啟動，可重新點擊播放重試。';}
   });
