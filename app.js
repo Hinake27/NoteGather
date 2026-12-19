@@ -496,6 +496,40 @@
       Object.assign(data,{marks,mark,index:-1});
     }
   }
+  const bar=$('transportBar'), follow=$('autoFollow'), barFollow=$('barFollow');
+  function revealMark(mark,newRow){
+    if(!follow.checked||!mark||mark.hidden)return;
+    const box=mark.getBoundingClientRect(),bounds=ui.score.getBoundingClientRect();
+    if(newRow&&(box.top<52||box.bottom>innerHeight-bar.offsetHeight-28)){
+      mark.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+    }else if(box.right>bounds.right||box.left<bounds.left){
+      ui.score.scrollLeft+=box.left-bounds.left-bounds.width*.3;
+    }
+  }
+  function setFollow(on){
+    follow.checked=barFollow.checked=on;
+    if(on&&transport.playing)revealMark(numeric?.mark||timeline?.c.cursorElement,true);
+  }
+  for(const control of [follow,barFollow])control.onchange=()=>setFollow(control.checked);
+  function releaseFollow(){
+    if(follow.checked&&(transport.playing||transport.loading))setFollow(false);
+  }
+  for(const event of ['wheel','touchmove'])window.addEventListener(event,releaseFollow,{passive:true});
+  function showTransport(original=false){
+    bar.hidden=false;
+    barFollow.parentElement.hidden=original;
+    $('playingInfo').textContent=original?'原音試聽':'準備音色';
+  }
+  function stopAll(){
+    ui.originalAudio.pause();
+    if(ui.originalAudio.currentTime)ui.originalAudio.currentTime=0;
+    stopPlayback();
+  }
+  $('quickStop').onclick=stopAll;
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!bar.hidden&&!document.querySelector('dialog[open]'))stopAll();
+    if(['PageUp','PageDown','Home','End','ArrowUp','ArrowDown'].includes(e.key))releaseFollow();
+  });
   function followNumbers(seconds){
     const d=numeric,mark=d.mark;
     const prev=d.marks[d.index];
@@ -505,10 +539,7 @@
     mark.hidden=false;mark.style.left=m.x-14+'px';mark.style.top=m.y-24+'px';
     positionStar(mark,m.y!==prev?.y);
     $('measureNow').textContent='第 '+(m.b+1)+' 小節';
-    const box=mark.getBoundingClientRect(),bounds=ui.score.getBoundingClientRect();
-    if(m.y!==prev?.y&&(box.top<ui.playbackPanel.offsetHeight+70||box.bottom>innerHeight-24))
-      mark.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
-    if(box.right>bounds.right||box.left<bounds.left)ui.score.scrollLeft+=box.left-bounds.left-bounds.width*.3;
+    revealMark(mark,m.y!==prev?.y);
   }
 
 
@@ -527,15 +558,12 @@
       const mark=c.cursorElement;
       const row=mark.offsetTop;
       positionStar(mark,row!==timeline.row);
-      if(row!==timeline.row){
+      const newRow=row!==timeline.row;
+      if(newRow){
         mark.getAnimations().forEach(animation=>animation.finish());
         timeline.row=row;
-        const box=mark.getBoundingClientRect();
-        if(box.top<ui.playbackPanel.offsetHeight+68||box.bottom>innerHeight-24)
-          mark.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
       }
-      const bounds=ui.score.getBoundingClientRect(),box=mark.getBoundingClientRect();
-      if(box.right>bounds.right||box.left<bounds.left)ui.score.scrollLeft+=box.left-bounds.left-bounds.width*.3;
+      revealMark(mark,newRow);
       $('measureNow').textContent='第 '+(c.Iterator.CurrentMeasureIndex+1)+' 小節';
     }catch{resetStar();c.hide();timeline=null;$('measureNow').textContent='';}
   }
@@ -725,10 +753,13 @@
     try{return await promise;}catch(error){transport.buffers.delete(sample.name);throw error;}
   }
 
-  function updateTransportUi(elapsed,total){ui.playbackTime.textContent=`${formatTime(elapsed)} / ${formatTime(total)}`;ui.playbackFill.style.width=`${total?Math.min(100,elapsed/total*100):0}%`;}
+  function updateTransportUi(elapsed,total){
+    if(transport.playing&&$('playingInfo').textContent!==formatTime(elapsed))$('playingInfo').textContent=formatTime(elapsed);
+    ui.playbackTime.textContent=`${formatTime(elapsed)} / ${formatTime(total)}`;ui.playbackFill.style.width=`${total?Math.min(100,elapsed/total*100):0}%`;}
   function stopPlayback({finished=false}={}){
-    rewindCursor();transport.token++;transport.playing=false;transport.loading=false;clearInterval(transport.interval);cancelAnimationFrame(transport.frame);transport.interval=null;transport.frame=null;
+    bar.hidden=ui.originalAudio.paused;transport.token++;transport.playing=false;transport.loading=false;clearInterval(transport.interval);cancelAnimationFrame(transport.frame);transport.interval=null;transport.frame=null;
     for(const node of transport.active){try{node.source.stop();}catch{}try{node.source.disconnect();node.gain.disconnect();}catch{}}transport.active.clear();
+    rewindCursor();
     ui.playButton.disabled=false;ui.playLabel.textContent='鋼琴試聽';ui.stopButton.disabled=true;updateTransportUi(finished?transport.duration:0,transport.duration||state.events?.duration||0);
     if(state.result)ui.playbackStatus.textContent=finished?'試聽完畢。':numeric?'試聽簡譜主旋律，遊戲 MML 另含和音。':'試聽完整鋼琴譜，遊戲聲部請在遊戲內確認。';
   }
@@ -746,7 +777,7 @@
   function animatePlayback(){if(!transport.playing)return;const elapsed=Math.max(0,transport.context.currentTime-transport.origin);updateTransportUi(elapsed,transport.duration);if(transport.context.currentTime>=transport.origin){followScore(elapsed);bounceStar(elapsed);}if(elapsed>=transport.duration+.15){stopPlayback({finished:true});return;}transport.frame=requestAnimationFrame(animatePlayback);}
 
   ui.playButton.addEventListener('click',async()=>{
-    if(!state.result)return;if(notation.value==="number"&&!numeric){ui.playbackStatus.textContent="請等待簡譜排版完成，或切換至五線譜。";return;}stopPlayback();const token=transport.token;transport.loading=true;ui.playButton.disabled=true;ui.playLabel.textContent='準備音色';ui.stopButton.disabled=false;ui.playbackStatus.textContent='正在讀取鋼琴取樣…';ui.originalAudio.pause();
+    if(!state.result)return;if(notation.value==="number"&&!numeric){ui.playbackStatus.textContent="請等待簡譜排版完成，或切換至五線譜。";return;}stopPlayback();const token=transport.token;transport.loading=true;ui.playButton.disabled=true;ui.playLabel.textContent='準備音色';ui.stopButton.disabled=false;showTransport();ui.playbackStatus.textContent='正在讀取鋼琴取樣…';ui.originalAudio.pause();
     try{
       const ctx=ensureContext();await ctx.resume();const events=await getEvents();if(token!==transport.token)return;
       const hand=ui.handSelect.value;const notes=numeric?.notes??events.notes.filter(note=>hand==='both'||String(note.staff??'1')===(hand==='right'?'1':'2'));
@@ -759,7 +790,12 @@
   });
   ui.stopButton.addEventListener('click',()=>stopPlayback());ui.handSelect.addEventListener('change',()=>stopPlayback());
   ui.volume.addEventListener('input',()=>{if(transport.master)transport.master.gain.setTargetAtTime(Number(ui.volume.value)/100*.75,transport.context.currentTime,.02);});
-  ui.originalAudio.addEventListener('play',()=>stopPlayback());
+  ui.originalAudio.addEventListener('play',()=>{
+    if(!ui.originalAudio.paused){stopPlayback();showTransport(true);}
+  });
+  ui.originalAudio.addEventListener('pause',()=>{
+    if(!transport.playing&&!transport.loading)bar.hidden=true;
+  });
   ui.style.addEventListener('change',()=>{if(ui.style.value==='accomp'&&ui.level.value==='1')ui.level.value='5';});populateMabiPitchOptions(ui.mabiLow,28);populateMabiPitchOptions(ui.mabiHigh,100);
   ui.mabiTarget.addEventListener('change',syncMabiControls);ui.mabiInstrument.addEventListener('change',syncMabiControls);ui.mabiTracks.addEventListener('change',syncMabiControls);ui.mabiLow.addEventListener('change',syncMabiControls);ui.mabiHigh.addEventListener('change',syncMabiControls);ui.mabiRangePolicy.addEventListener('change',syncMabiControls);syncMabiControls();
   $('help').onclick=()=>$('guide').showModal();
