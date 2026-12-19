@@ -1,2 +1,2 @@
 // Public NoteGather API
-window.NOTEGATHER_API = "https://promoted-vic-diving-stuff.trycloudflare.com";
+window.NOTEGATHER_API = "https://treasury-dependent-outstanding-opportunities.trycloudflare.com";
