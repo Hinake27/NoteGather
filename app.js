@@ -219,11 +219,45 @@
     state.osmd?.clear();
     state.osmd=null;
   }
+  // OSMD needs explicit tuplet bounds to space both staves on the same beats.
+  function markTriplets(root,el){
+    function mark(note,type){
+      let tags=note.querySelector('notations');
+      if(!tags){tags=el('notations');note.append(tags);}
+      const tag=el('tuplet');
+      tag.setAttribute('type',type);
+      tags.append(tag);
+    }
+    for(const measure of root.querySelectorAll('measure')){
+      if(!measure.querySelector('time-modification')||measure.querySelector('tuplet'))continue;
+      const voices=new Map();
+      for(const note of measure.querySelectorAll('note')){
+        if(note.querySelector('chord'))continue;
+        const key=['staff','voice'].map(k=>note.querySelector(k)?.textContent).join('/');
+        const mod=note.querySelector('time-modification');
+        if(mod?.querySelector('actual-notes')?.textContent!=='3'||mod.querySelector('normal-notes')?.textContent!=='2'){
+          voices.delete(key);
+          continue;
+        }
+        const units=Number(note.querySelector('duration')?.textContent);
+        const group=voices.get(key)||{first:note,total:0,unit:units};
+        group.total+=units;
+        group.unit=Math.min(group.unit,units);
+        if(group.total===3*group.unit){
+          mark(group.first,'start');
+          mark(note,'stop');
+          voices.delete(key);
+        }else voices.set(key,group);
+      }
+    }
+  }
+
   function namedXml(){
     const doc=new DOMParser().parseFromString(notation.value==='practice'?groupEnding(studyXml):xmlSource,'application/xml');
     if(doc.querySelector('parsererror'))throw Error('無法讀取譜面標題');
     const root=doc.documentElement;
     const el=name=>doc.createElementNS(root.namespaceURI,name);
+    markTriplets(root,el);
     let work=root.querySelector('work');
     if(!work){work=el('work');root.prepend(work);}
     let title=work.querySelector('work-title');
