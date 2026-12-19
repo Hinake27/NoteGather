@@ -336,6 +336,31 @@
     return result;
   }
 
+  // OSMD draws the rehearsal box and its letter separately, at a fixed
+  // distance from the staff. Keep both above the highest item in the row.
+  function placeRehearsals(host){
+    if(!isPro())return;
+    for(const row of host.querySelectorAll('g.staffline')){
+      const labels=row.querySelectorAll('g.vf-measure > text[font-weight="bold"]');
+      if(!labels.length)continue;
+      const top=row.getBBox().y;
+      for(const label of labels){
+        if(!/^[A-Z]\d*$/.test(label.textContent.trim())||label.hasAttribute('data-raised'))continue;
+        const text=label.getBBox();
+        const box=[...label.parentNode.querySelectorAll(':scope > rect[fill="none"]')].find(rect=>{
+          const r=rect.getBBox();
+          return r.x<=text.x+text.width/2&&r.x+r.width>=text.x+text.width/2&&
+            r.y<=text.y+text.height/2&&r.y+r.height>=text.y+text.height/2;
+        });
+        if(!box)continue;
+        const r=box.getBBox();
+        const dy=top-7-Math.max(r.y+r.height,text.y+text.height);
+        for(const item of [box,label])item.setAttribute('transform','translate(0 '+dy+')');
+        label.setAttribute('data-raised','true');
+      }
+    }
+  }
+
   function fitTitle(host){
     const page=host.querySelector('svg');
     if(!page)return;
@@ -400,7 +425,7 @@
 
   // OSMD timestamps count whole notes. Index visible entries once per layout.
   function indexCursor(){
-    resetStar();fitTitle(ui.score);if(notation.value==='practice')markHands(ui.score);
+    resetStar();fitTitle(ui.score);placeRehearsals(ui.score);if(notation.value==='practice')markHands(ui.score);
     timeline=null;
     const c=state.osmd.cursor;
     if(!c)return;
@@ -625,7 +650,7 @@
       const sheet=new window.opensheetmusicdisplay.OpenSheetMusicDisplay(host,{...layout,pageFormat:'A4_P',disableCursor:true});
       await sheet.load(namedXml());if(token!==state.renderToken)return;
       if(isPro()||notation.value==='practice')engravePiano(sheet);
-      sheet.render();fitTitle(host);if(notation.value==='practice')markHands(host);
+      sheet.render();fitTitle(host);placeRehearsals(host);if(notation.value==='practice')markHands(host);
       const pages=host.querySelectorAll('svg'),images=[];
       if(!pages.length)throw Error('empty');
       for(const page of pages){
