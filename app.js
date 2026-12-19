@@ -262,7 +262,7 @@
     if(doc.querySelector('parsererror'))throw Error('無法讀取譜面標題');
     const root=doc.documentElement;
     const el=name=>doc.createElementNS(root.namespaceURI,name);
-    markTriplets(root,el);
+    endSwells(root);markTriplets(root,el);
     let work=root.querySelector('work');
     if(!work){work=el('work');root.prepend(work);}
     let title=work.querySelector('work-title');
@@ -358,6 +358,17 @@
         for(const item of [box,label])item.setAttribute('transform','translate(0 '+dy+')');
         label.setAttribute('data-raised','true');
       }
+    }
+  }
+  // End a hairpin on the preceding staff entry, before the new dynamic.
+  function endSwells(root){
+    if(!isPro())return;
+    for(const stop of root.querySelectorAll('direction wedge[type="stop"]')){
+      const dir=stop.closest('direction');
+      const prev=dir.parentElement.previousElementSibling;
+      if(prev?.localName!=='measure'||dir.previousElementSibling?.localName==='note')continue;
+      const notes=[...prev.querySelectorAll('note')].filter(n=>!n.querySelector('chord')&&n.querySelector('staff')?.textContent==='1');
+      if(notes.length)notes.at(-1).before(dir);
     }
   }
 
