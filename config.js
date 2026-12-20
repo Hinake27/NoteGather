@@ -1,2 +1,2 @@
 // Public NoteGather API
-window.NOTEGATHER_API = "https://abstract-puzzle-capabilities-accounting.trycloudflare.com";
+window.NOTEGATHER_API = "https://vegetable-terminal-asin-challenging.trycloudflare.com";
