@@ -1,2 +1,2 @@
 // Public NoteGather API
-window.NOTEGATHER_API = "https://vegetable-terminal-asin-challenging.trycloudflare.com";
+window.NOTEGATHER_API = "https://innovative-insert-ross-elegant.trycloudflare.com";
