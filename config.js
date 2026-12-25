@@ -1,2 +1,2 @@
 // Public NoteGather API
-window.NOTEGATHER_API = "https://crucial-revealed-platform-typical.trycloudflare.com";
+window.NOTEGATHER_API = "https://specialists-amy-locator-topic.trycloudflare.com";
