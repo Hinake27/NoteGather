@@ -1,2 +1,2 @@
 // Public NoteGather API
-window.NOTEGATHER_API = "https://whenever-hopkins-nightlife-shapes.trycloudflare.com";
+window.NOTEGATHER_API = "https://signature-thoughts-brighton-realm.trycloudflare.com";
