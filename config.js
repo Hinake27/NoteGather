@@ -1,2 +1,2 @@
 // Public NoteGather API
-window.NOTEGATHER_API = "https://limited-bath-finish-replacement.trycloudflare.com";
+window.NOTEGATHER_API = "https://english-diagnostic-both-fork.trycloudflare.com";
